@@ -1786,3 +1786,8 @@ tr.muted td {
 .file-pick { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border: 2px dashed #ddd; border-radius: 8px; background: #f8f9fc; }
 .file-pick-btn { cursor: pointer; margin: 0; font-weight: 600; }
 .file-pick-name { color: #555; }
+.sched-missing { font-size: 0.8rem; color: #c62828; font-weight: 700; margin-top: 0.15rem; }
+.schedules-table tr.missing td { background: #fff5f5; }
+.missing-warning { color: #fff; background: #c62828; padding: 0.15rem 0.6rem; border-radius: 4px; font-weight: 700; text-decoration: none; }
+.full-backup-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 0.6rem 0; }
+.full-backup-actions .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }

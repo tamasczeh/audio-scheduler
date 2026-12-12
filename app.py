@@ -7,7 +7,7 @@ import logging
 import logging.handlers
 import signal
 import atexit
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory, make_response, abort
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory, make_response, abort, send_file
 import csv
 from io import StringIO
 
@@ -291,7 +291,7 @@ class SimpleScheduler:
                     audio_logger.error(f"Schedule not found: {schedule_id}")
                     return
                 
-                file_path = os.path.join(app.config['UPLOAD_FOLDER'], schedule.filename)
+                file_path = resolve_audio_path(schedule.filename)
                 volume = schedule.volume if schedule.volume is not None else 1.0
                 kind = schedule.effective_kind
                 label = os.path.splitext(schedule.filename)[0]
@@ -778,206 +778,227 @@ def update_settings():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
+CSV_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+CSV_DAY_ALIASES = {
+    'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, 'friday': 4, 'saturday': 5, 'sunday': 6,
+    'hétfő': 0, 'kedd': 1, 'szerda': 2, 'csütörtök': 3, 'péntek': 4, 'szombat': 5, 'vasárnap': 6,
+    'mon': 0, 'tue': 1, 'wed': 2, 'thu': 3, 'fri': 4, 'sat': 5, 'sun': 6,
+    'h': 0, 'k': 1, 'sze': 2, 'cs': 3, 'p': 4, 'szo': 5, 'v': 6,
+}
+CSV_COLUMNS = ['Schedule List Name', 'Audio File', 'Time', 'Days', 'Is Muted', 'Created Date',
+               'Type', 'Folder', 'Kind', 'Volume', 'Label',
+               'Playlist Duration', 'Max Tracks', 'Track Interval', 'Shuffle']
+
+
 @app.route('/settings/export_csv')
 @login_required
 def export_schedules_csv():
+    """The active list as a CSV file (opens in Excel). Single files and
+    playlists, with volume, type and name, so it can be imported again."""
     try:
-        # Get the active schedule list
         active_list = ScheduleList.query.filter_by(is_active=True).first()
         if not active_list:
             return jsonify({'success': False, 'error': 'No active schedule list found'})
-        
-        # Get all schedules for the active list
-        schedules = Schedule.query.filter_by(schedule_list_id=active_list.id).all()
-        
-        # Create CSV content
+        schedules = Schedule.query.filter_by(schedule_list_id=active_list.id).order_by(Schedule.time).all()
+
         output = StringIO()
         writer = csv.writer(output)
-        
-        # Write CSV header
-        writer.writerow([
-            'Schedule List Name',
-            'Audio File',
-            'Time',
-            'Days',
-            'Is Muted',
-            'Created Date'
-        ])
-        
-        # Write schedule data
-        for schedule in schedules:
-            # Convert days list to readable format
-            days_map = {
-                0: 'Monday', 1: 'Tuesday', 2: 'Wednesday', 3: 'Thursday',
-                4: 'Friday', 5: 'Saturday', 6: 'Sunday'
-            }
-            
-            # Get active days from boolean columns
-            days_boolean = [
-                schedule.monday, schedule.tuesday, schedule.wednesday,
-                schedule.thursday, schedule.friday, schedule.saturday, schedule.sunday
-            ]
-            
-            active_days = [i for i, day in enumerate(days_boolean) if day]
-            days_names = [days_map.get(day, f'Day{day}') for day in active_days]
-            days_str = ', '.join(days_names) if days_names else 'No days selected'
-            
+        writer.writerow(CSV_COLUMNS)
+        for s in schedules:
+            flags = [s.monday, s.tuesday, s.wednesday, s.thursday, s.friday, s.saturday, s.sunday]
+            days = ', '.join(CSV_DAY_NAMES[i] for i, on in enumerate(flags) if on) or 'No days selected'
+            is_playlist = s.schedule_type == 'playlist'
             writer.writerow([
                 active_list.name,
-                schedule.filename,
-                schedule.time,
-                days_str,
-                'Yes' if schedule.is_muted else 'No',
-                schedule.created_at.strftime('%Y-%m-%d %H:%M:%S') if hasattr(schedule, 'created_at') and schedule.created_at else 'Unknown'
+                '' if is_playlist else (s.filename or ''),
+                s.time,
+                days,
+                'Yes' if s.is_muted else 'No',
+                s.created_at.strftime('%Y-%m-%d %H:%M:%S') if s.created_at else '',
+                'playlist' if is_playlist else 'file',
+                (s.folder_path or '') if is_playlist else '',
+                s.effective_kind,
+                round((s.volume if s.volume is not None else 1.0) * 100),
+                s.label or '',
+                s.playlist_duration if is_playlist and s.playlist_duration is not None else '',
+                s.max_tracks if is_playlist and s.max_tracks is not None else '',
+                s.track_interval if is_playlist and s.track_interval is not None else '',
+                ('Yes' if s.shuffle_mode else 'No') if is_playlist else '',
             ])
-        
-        # Create response
-        csv_content = output.getvalue()
-        output.close()
-        
-        # Generate filename with timestamp
+        # BOM: Excel then shows accented letters correctly
+        csv_content = '﻿' + output.getvalue()
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         filename = f"audio_schedules_{active_list.name}_{timestamp}.csv"
-        
-        # Create response with CSV content
-        response = make_response(csv_content)
-        response.headers['Content-Type'] = 'text/csv'
-        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
-        
+        response = make_response(csv_content.encode('utf-8'))
+        response.headers['Content-Type'] = 'text/csv; charset=utf-8'
+        from urllib.parse import quote
+        response.headers['Content-Disposition'] = (
+            f"attachment; filename=\"audio_schedules_{timestamp}.csv\"; filename*=UTF-8''{quote(filename)}")
         return response
-        
     except Exception as e:
         return jsonify({'success': False, 'error': f'Export failed: {str(e)}'})
+
+
+def _csv_int(value, default=None, low=None, high=None):
+    try:
+        v = int(float(str(value).strip().replace(',', '.')))
+    except (TypeError, ValueError):
+        return default
+    if (low is not None and v < low) or (high is not None and v > high):
+        return default
+    return v
+
+
+def _csv_volume(value):
+    """'80', '80%', '0.8' or '0,8' -> 0.8; empty -> 1.0."""
+    text = str(value or '').strip().replace('%', '').replace(',', '.')
+    if not text:
+        return 1.0
+    try:
+        v = float(text)
+    except ValueError:
+        return None
+    if v > 1.0 or text.isdigit():
+        v = v / 100.0
+    return v if 0.0 <= v <= 1.0 else None
+
 
 @app.route('/settings/import_csv', methods=['POST'])
 @login_required
 def import_schedules_csv():
+    """Replace the active list's weekly schedules with the rows of a CSV file.
+
+    Reads the files written by this version and by the original program
+    (whose playlist rows carry no folder and are skipped with a note).
+    Comma or semicolon separated (Excel), English or Hungarian day names.
+    Missing sound files do not stop the import: they are shown as warnings.
+    """
     try:
-        # Check if file was uploaded
         if 'csv_file' not in request.files:
             return jsonify({'success': False, 'error': 'No file uploaded'})
-        
         file = request.files['csv_file']
         if file.filename == '':
             return jsonify({'success': False, 'error': 'No file selected'})
-        
         if not file.filename.lower().endswith('.csv'):
             return jsonify({'success': False, 'error': 'File must be a CSV file'})
-        
-        # Get the active schedule list
         active_list = ScheduleList.query.filter_by(is_active=True).first()
         if not active_list:
             return jsonify({'success': False, 'error': 'No active schedule list found'})
-        
-        # Read and parse CSV content
-        content = file.read().decode('utf-8')
-        csv_reader = csv.DictReader(StringIO(content))
-        
-        # Validate CSV headers
-        required_headers = ['Audio File', 'Time', 'Days']
-        missing_headers = [h for h in required_headers if h not in csv_reader.fieldnames]
+
+        raw = file.read()
+        try:
+            content = raw.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            content = raw.decode('cp1250')      # older Excel on Hungarian Windows
+        try:
+            dialect = csv.Sniffer().sniff(content.split('\n', 1)[0], delimiters=',;\t')
+        except csv.Error:
+            dialect = csv.excel
+        reader = csv.DictReader(StringIO(content), dialect=dialect)
+        fields = [f.strip() for f in (reader.fieldnames or [])]
+        reader.fieldnames = fields
+        missing_headers = [h for h in ('Time', 'Days') if h not in fields]
+        if 'Audio File' not in fields and 'Folder' not in fields:
+            missing_headers.insert(0, 'Audio File')
         if missing_headers:
             return jsonify({'success': False, 'error': f'Missing required columns: {", ".join(missing_headers)}'})
-        
-        # Parse and validate CSV data
-        new_schedules = []
-        days_map = {
-            'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3,
-            'friday': 4, 'saturday': 5, 'sunday': 6
-        }
-        
-        for row_num, row in enumerate(csv_reader, start=2):  # Start at 2 since row 1 is headers
-            try:
-                # Validate audio file
-                audio_file = row['Audio File'].strip()
-                if not audio_file:
-                    return jsonify({'success': False, 'error': f'Row {row_num}: Audio file cannot be empty'})
-                
-                # Validate time format (HH:MM)
-                time_str = row['Time'].strip()
-                time_str = normalize_time(time_str)
-                if not time_str:
-                    return jsonify({'success': False, 'error': f'Row {row_num}: Invalid time format. Use HH:MM (e.g., 14:30)'})
-                
-                # Parse days
-                days_str = row['Days'].strip().lower()
-                schedule_days = {
-                    'monday': False, 'tuesday': False, 'wednesday': False, 'thursday': False,
-                    'friday': False, 'saturday': False, 'sunday': False
-                }
-                
-                if days_str and days_str != 'no days selected':
-                    day_names = [d.strip().lower() for d in days_str.split(',')]
-                    for day_name in day_names:
-                        if day_name in days_map:
-                            schedule_days[day_name] = True
-                        else:
-                            return jsonify({'success': False, 'error': f'Row {row_num}: Invalid day name "{day_name}". Use Monday, Tuesday, etc.'})
-                
-                # Parse muted status
-                is_muted = False
-                if 'Is Muted' in row:
-                    muted_str = row['Is Muted'].strip().lower()
-                    is_muted = muted_str in ['yes', 'true', '1']
-                
-                new_schedules.append({
-                    'filename': audio_file,
-                    'time': time_str,
-                    'days': schedule_days,
-                    'is_muted': is_muted
-                })
-                
-            except Exception as e:
-                return jsonify({'success': False, 'error': f'Row {row_num}: {str(e)}'})
-        
+
+        new_schedules, skipped = [], []
+        for row_num, row in enumerate(reader, start=2):
+            row = {k: (v or '').strip() for k, v in row.items() if k}
+            if not any(row.values()):
+                continue                                   # empty line
+            kind_of_row = (row.get('Type') or '').lower()
+            is_playlist = kind_of_row == 'playlist' or (not row.get('Audio File') and row.get('Folder'))
+            audio_file = row.get('Audio File', '')
+            folder = row.get('Folder', '')
+            if is_playlist:
+                if not path_is_inside(APP_ROOT.joinpath(folder), APP_ROOT.joinpath('playlists')):
+                    return jsonify({'success': False, 'error': f'Row {row_num}: Playlist folder not found'})
+            elif not audio_file:
+                # the original program exported playlists without their folder
+                skipped.append(row_num)
+                continue
+            elif safe_audio_filename(audio_file) != audio_file:
+                return jsonify({'success': False, 'error': f'Row {row_num}: Invalid file name'})
+
+            time_str = normalize_time(row.get('Time', ''))
+            if not time_str:
+                return jsonify({'success': False, 'error': f'Row {row_num}: Invalid time format. Use HH:MM (e.g., 14:30)'})
+
+            days = set()
+            days_str = row.get('Days', '').lower()
+            if days_str and days_str != 'no days selected':
+                for name in [d.strip() for d in days_str.replace(';', ',').split(',') if d.strip()]:
+                    if name not in CSV_DAY_ALIASES:
+                        return jsonify({'success': False, 'error': f'Row {row_num}: Invalid day name "{name}". Use Monday, Tuesday, etc.'})
+                    days.add(CSV_DAY_ALIASES[name])
+
+            volume = _csv_volume(row.get('Volume'))
+            if volume is None:
+                return jsonify({'success': False, 'error': f'Row {row_num}: Volume must be 0-100'})
+            kind = (row.get('Kind') or '').lower()
+            kind = kind if kind in ('bell', 'music') else ('music' if is_playlist else 'bell')
+            new_schedules.append(dict(
+                schedule_type='playlist' if is_playlist else 'single_file',
+                filename=None if is_playlist else audio_file,
+                folder_path=folder if is_playlist else None,
+                time=time_str,
+                monday=0 in days, tuesday=1 in days, wednesday=2 in days, thursday=3 in days,
+                friday=4 in days, saturday=5 in days, sunday=6 in days,
+                is_muted=row.get('Is Muted', '').lower() in ('yes', 'true', '1', 'igen'),
+                volume=volume, kind=kind, label=row.get('Label') or None,
+                playlist_duration=_csv_int(row.get('Playlist Duration'), 60 if is_playlist else None, 1, 1440) if is_playlist else None,
+                max_tracks=_csv_int(row.get('Max Tracks'), None, 1, 10000) if is_playlist else None,
+                track_interval=_csv_int(row.get('Track Interval'), 10, 0, 3600) if is_playlist else 10,
+                shuffle_mode=(row.get('Shuffle', 'yes').lower() in ('yes', 'true', '1', 'igen', '')) if is_playlist else True,
+            ))
+
         if not new_schedules:
             return jsonify({'success': False, 'error': 'No valid schedules found in CSV file'})
-        
-        # Delete existing schedules for the active list and insert new ones
+
         try:
-            # With SimpleScheduler, no manual job removal needed
-            # Schedules automatically picked up from database
-            # Just delete from database and new schedules will be used automatically
-            
-            # Keep a copy of the current state before replacing it
             backup_database('import')
-            # Delete existing schedules from database
+            # weekly schedules of the active list are replaced (one-off ones stay)
             Schedule.query.filter_by(schedule_list_id=active_list.id).delete()
-            
-            # Add new schedules
-            for schedule_data in new_schedules:
-                new_schedule = Schedule(
-                    filename=schedule_data['filename'],
-                    time=schedule_data['time'],
-                    monday=schedule_data['days']['monday'],
-                    tuesday=schedule_data['days']['tuesday'],
-                    wednesday=schedule_data['days']['wednesday'],
-                    thursday=schedule_data['days']['thursday'],
-                    friday=schedule_data['days']['friday'],
-                    saturday=schedule_data['days']['saturday'],
-                    sunday=schedule_data['days']['sunday'],
-                    is_muted=schedule_data['is_muted'],
-                    schedule_list_id=active_list.id
-                )
-                db.session.add(new_schedule)
-            
-            # Commit all changes
+            for data in new_schedules:
+                db.session.add(Schedule(schedule_list_id=active_list.id, **data))
             db.session.commit()
-            
-            # Re-schedule all jobs
-            reload_all_schedules()
-            
-            return jsonify({
-                'success': True, 
-                'message': f'Successfully imported {len(new_schedules)} schedules. Existing schedules were replaced.'
-            })
-            
+            logger.info(f"CSV import: {len(new_schedules)} schedules into '{active_list.name}', "
+                        f"{len(skipped)} rows skipped (by {session.get('username')})")
+            missing = sum(1 for d in new_schedules if not schedule_source_exists(d))
+            return jsonify({'success': True, 'imported': len(new_schedules),
+                            'skipped_rows': skipped, 'missing_files': missing,
+                            'message': f'Successfully imported {len(new_schedules)} schedules. Existing schedules were replaced.'})
         except Exception as e:
             db.session.rollback()
             return jsonify({'success': False, 'error': f'Database error: {str(e)}'})
-        
     except Exception as e:
         return jsonify({'success': False, 'error': f'Import failed: {str(e)}'})
+
+
+def resolve_audio_path(name):
+    """Path of an uploaded sound file. Accented letters may be stored in
+    two Unicode forms (a Mac writes "ő" differently): either form is found."""
+    import unicodedata
+    folder = app.config['UPLOAD_FOLDER']
+    for form in (name, unicodedata.normalize('NFC', name or ''), unicodedata.normalize('NFD', name or '')):
+        path = os.path.join(folder, form)
+        if form and os.path.isfile(path):
+            return path
+    return os.path.join(folder, name or '')
+
+
+def schedule_source_exists(item):
+    """True if the sound file (or playlist folder) of a schedule exists.
+    `item` is a Schedule or a dict with the same fields."""
+    get = (lambda k: item.get(k)) if isinstance(item, dict) else (lambda k: getattr(item, k))
+    if get('schedule_type') == 'playlist':
+        folder = get('folder_path') or ''
+        return bool(folder) and APP_ROOT.joinpath(folder).is_dir()
+    name = get('filename') or ''
+    return bool(name) and os.path.isfile(resolve_audio_path(name))
+
 
 @app.route('/')
 @login_required
@@ -1324,7 +1345,12 @@ def get_schedules():
     schedules = Schedule.query.filter_by(schedule_list_id=active_list.id).order_by(Schedule.time.asc()).all()
     # One-off schedules (any list), in date order
     one_offs = sorted(one_off_schedules(), key=lambda s: (s.run_date, s.time))
-    return jsonify([schedule.to_dict() for schedule in schedules + one_offs])
+    result = []
+    for schedule in schedules + one_offs:
+        d = schedule.to_dict()
+        d['missing'] = not schedule_source_exists(schedule)   # shown as a red warning
+        result.append(d)
+    return jsonify(result)
 
 def next_planned_run(now=None, days_ahead=400):
     """The next schedule that will really play, following the school calendar
@@ -1401,7 +1427,16 @@ def get_status():
             'kind': s.effective_kind,
         }
     today = cal.day_plan(datetime.now().date())
+    # Schedules that would fail because their sound file / folder is missing
+    missing = 0
+    try:
+        watched = Schedule.query.filter_by(schedule_list_id=active_list.id, is_muted=False).all() if active_list else []
+        watched += [s for s in one_off_schedules() if not s.is_muted and not s.is_expired]
+        missing = sum(1 for s in watched if not schedule_source_exists(s))
+    except Exception as e:
+        logger.error(f"Could not check sound files: {e}")
     return jsonify({
+        'missing_files': missing,
         'audio': get_audio_output_status(),
         'next': next_item,
         'active_list': today.get('list_name') or (active_list.name if active_list else None),
@@ -1586,14 +1621,229 @@ def restore_backup():
     if not src.is_file():
         return jsonify({'success': False, 'error': 'Invalid backup'}), 404
     before = backup_database('restore')
+    replace_database(src)
+    logger.warning(f"♻️  Database restored from {name} (previous state saved as {before}) "
+                   f"by {session.get('username')}")
+    return jsonify({'success': True, 'previous': before})
+
+
+def clean_tmp_folder():
+    """Remove temporary backup files left over (e.g. after a power cut)."""
+    for f in APP_ROOT.joinpath('instance', 'tmp').glob('tmp*'):
+        try:
+            if time.time() - f.stat().st_mtime > 3600:
+                f.unlink()
+        except OSError:
+            pass
+
+
+def replace_database(src):
+    """Put the database file `src` in place of the current one."""
+    import shutil
     db.session.remove()
     db.engine.dispose()
     shutil.copy2(src, APP_ROOT.joinpath('instance', 'schedules.db'))
     db.engine.dispose()
     upgrade_database()   # an older backup may lack newer columns/tables
-    logger.warning(f"♻️  Database restored from {name} (previous state saved as {before}) "
-                   f"by {session.get('username')}")
-    return jsonify({'success': True, 'previous': before})
+
+
+# ---------------------------------------------------- full backup (ZIP file)
+# Everything needed to set the program up on another computer: the database
+# (schedule lists, one-off bells, calendar, settings), the sound files, the
+# playlist folders and the login details.
+FULL_BACKUP_ID = 'audio-scheduler-full-backup'
+FULL_BACKUP_MAX = 4 * 1024 ** 3          # unpacked size limit, 4 GB
+
+
+def _full_backup_members():
+    """(path on disk, name in the ZIP) of the sound files and playlists."""
+    out = []
+    uploads = APP_ROOT.joinpath(app.config['UPLOAD_FOLDER'])
+    if uploads.is_dir():
+        for f in sorted(uploads.iterdir()):
+            if f.is_file() and safe_audio_filename(f.name) == f.name:
+                out.append((f, f'uploads/{f.name}'))
+    playlists = APP_ROOT.joinpath('playlists')
+    if playlists.is_dir():
+        for f in sorted(playlists.rglob('*')):
+            rel = f.relative_to(playlists)
+            if f.is_file() and len(rel.parts) >= 2 and not any(p.startswith('.') for p in rel.parts):
+                out.append((f, 'playlists/' + rel.as_posix()))
+    return out
+
+
+@app.route('/backups/full')
+@login_required
+def download_full_backup():
+    import sqlite3, tempfile, zipfile
+    from auth import CREDENTIALS_FILE
+    tmpdir = APP_ROOT.joinpath('instance', 'tmp')
+    tmpdir.mkdir(exist_ok=True)
+    clean_tmp_folder()
+    fd, zip_path = tempfile.mkstemp(suffix='.zip', dir=tmpdir)
+    os.close(fd)
+    db_copy = zip_path + '.db'
+    try:
+        db.session.commit()
+        # a consistent copy even if the scheduler writes meanwhile
+        src = sqlite3.connect(str(APP_ROOT.joinpath('instance', 'schedules.db')))
+        dst = sqlite3.connect(db_copy)
+        with dst:
+            src.backup(dst)
+        src.close(); dst.close()
+        members = _full_backup_members()
+        manifest = {
+            'id': FULL_BACKUP_ID, 'format': 1,
+            'created': datetime.now().isoformat(timespec='seconds'),
+            'schedules': Schedule.query.count(),
+            'lists': [l.name for l in ScheduleList.query.order_by(ScheduleList.id)],
+            'files': len(members),
+        }
+        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
+            z.write(db_copy, 'schedules.db')
+            cred = APP_ROOT.joinpath(CREDENTIALS_FILE)
+            if cred.is_file():
+                z.write(cred, 'credentials.json')
+            for path, name in members:
+                # sound files are already compressed
+                z.write(path, name, compress_type=zipfile.ZIP_STORED)
+    except Exception as e:
+        logger.error(f"Full backup failed: {e}")
+        for p in (zip_path, db_copy):
+            try: os.unlink(p)
+            except OSError: pass
+        return jsonify({'success': False, 'error': f'Backup failed: {e}'}), 500
+    finally:
+        try: os.unlink(db_copy)
+        except OSError: pass
+    logger.info(f"💾 Full backup downloaded ({len(members)} sound files) by {session.get('username')}")
+    stamp = datetime.now().strftime('%Y%m%d-%H%M')
+    # open, then remove the name: the open file is still sent, and the disk
+    # space is freed as soon as the download ends (also if it is cancelled)
+    fh = open(zip_path, 'rb')
+    os.unlink(zip_path)
+    return send_file(fh, mimetype='application/zip', as_attachment=True,
+                     download_name=f'hangutemezo-mentes-{stamp}.zip')
+
+
+def _check_full_backup(z):
+    """Return (problem or None, list of (zip member, target path))."""
+    import sqlite3
+    names = z.namelist()
+    if 'manifest.json' not in names or 'schedules.db' not in names:
+        return 'This is not a full backup file of this program', []
+    try:
+        manifest = json.loads(z.read('manifest.json').decode('utf-8'))
+    except Exception:
+        return 'This is not a full backup file of this program', []
+    if manifest.get('id') != FULL_BACKUP_ID:
+        return 'This is not a full backup file of this program', []
+    if manifest.get('format', 1) > 1:
+        return 'The backup was made by a newer version of the program', []
+    if sum(i.file_size for i in z.infolist()) > FULL_BACKUP_MAX:
+        return 'The backup file is too large', []
+    uploads = APP_ROOT.joinpath(app.config['UPLOAD_FOLDER'])
+    playlists = APP_ROOT.joinpath('playlists')
+    targets = []
+    for info in z.infolist():
+        name = info.filename
+        if info.is_dir() or name in ('manifest.json', 'schedules.db', 'credentials.json'):
+            continue
+        parts = name.split('/')
+        if '..' in parts or name.startswith('/') or '\\' in name or any(p.startswith('.') for p in parts if p):
+            return 'The backup file contains an invalid file name', []
+        if parts[0] == 'uploads' and len(parts) == 2 and safe_audio_filename(parts[1]) == parts[1]:
+            target = uploads.joinpath(parts[1])
+        elif parts[0] == 'playlists' and len(parts) >= 3:
+            target = playlists.joinpath(*parts[1:])
+            if not path_is_inside(target, playlists):
+                return 'The backup file contains an invalid file name', []
+        else:
+            return 'The backup file contains an invalid file name', []
+        targets.append((info, target))
+    return None, targets
+
+
+@app.route('/backups/full_restore', methods=['POST'])
+@login_required
+def restore_full_backup():
+    """Set the program up from a full backup ZIP. Sound files and playlist
+    folders are added (a file with the same name is overwritten, nothing is
+    deleted); the database and the login details are replaced. The current
+    database is backed up first, so this can be undone from the list."""
+    import shutil, sqlite3, tempfile, zipfile
+    from auth import CREDENTIALS_FILE
+    upload = request.files.get('backup_file')
+    if not upload or not upload.filename:
+        return jsonify({'success': False, 'error': 'No file selected'}), 400
+    tmpdir = APP_ROOT.joinpath('instance', 'tmp')
+    tmpdir.mkdir(exist_ok=True)
+    clean_tmp_folder()
+    fd, zip_path = tempfile.mkstemp(suffix='.zip', dir=tmpdir)
+    os.close(fd)
+    db_tmp = zip_path + '.db'
+    try:
+        upload.save(zip_path)
+        if not zipfile.is_zipfile(zip_path):
+            return jsonify({'success': False, 'error': 'This is not a full backup file of this program'}), 400
+        with zipfile.ZipFile(zip_path) as z:
+            problem, targets = _check_full_backup(z)
+            if problem:
+                return jsonify({'success': False, 'error': problem}), 400
+            with open(db_tmp, 'wb') as out:
+                shutil.copyfileobj(z.open('schedules.db'), out)
+            try:
+                c = sqlite3.connect(f'file:{db_tmp}?mode=ro', uri=True)
+                ok = c.execute("PRAGMA integrity_check").fetchone()[0] == 'ok'
+                tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                c.close()
+            except sqlite3.DatabaseError:
+                ok, tables = False, set()
+            if not ok or not {'schedule', 'schedule_list'} <= tables:
+                return jsonify({'success': False, 'error': 'The database in the backup is damaged'}), 400
+            cred = None
+            if 'credentials.json' in z.namelist():
+                try:
+                    cred = json.loads(z.read('credentials.json').decode('utf-8'))
+                    bytes.fromhex(cred['password'])
+                    if not str(cred.get('username', '')).strip():
+                        cred = None
+                except Exception:
+                    cred = None
+
+            before = backup_database('full-restore')
+            for info, target in targets:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(info) as src, open(target, 'wb') as dst:
+                    shutil.copyfileobj(src, dst)
+        replace_database(db_tmp)
+        relogin = False
+        if cred:
+            path = APP_ROOT.joinpath(CREDENTIALS_FILE)
+            fd2 = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd2, 'w') as f:
+                json.dump({'username': cred['username'], 'password': cred['password']}, f)
+            relogin = cred['username'] != session.get('username')
+        missing = 0
+        for sch in Schedule.query.all():
+            if not sch.is_expired and not schedule_source_exists(sch):
+                missing += 1
+        logger.warning(f"♻️  Full backup restored: {len(targets)} files, database replaced "
+                       f"(previous state saved as {before}) by {session.get('username')}")
+        if relogin:
+            session.clear()
+        return jsonify({'success': True, 'files': len(targets), 'schedules': Schedule.query.count(),
+                        'missing_files': missing, 'relogin': relogin, 'previous': before})
+    except zipfile.BadZipFile:
+        return jsonify({'success': False, 'error': 'This is not a full backup file of this program'}), 400
+    except Exception as e:
+        logger.error(f"Full restore failed: {e}")
+        return jsonify({'success': False, 'error': f'Restore failed: {e}'}), 500
+    finally:
+        for p in (zip_path, db_tmp):
+            try: os.unlink(p)
+            except OSError: pass
 
 
 # ------------------------------------------------------------ school calendar

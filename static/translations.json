@@ -48,7 +48,10 @@
                 "warning": "Warning: This will permanently replace all schedules in your current list. Make sure to export a backup first!",
                 "select_file_error": "Please select a CSV file first",
                 "importing": "Importing...",
-                "exporting": "Exporting..."
+                "exporting": "Exporting...",
+                "result": "{n} schedules imported.",
+                "skipped": "{n} rows skipped (the old program did not save the playlist folder: add these again by hand). Rows: {rows}.",
+                "missing": "Note: {n} schedules have a sound file missing on this computer – upload them."
             },
             "general": "General",
             "default_lang": "Default language of the program",
@@ -70,7 +73,8 @@
                     "list-delete": "before deleting a schedule",
                     "import": "before import",
                     "restore": "before restore",
-                    "year-delete": "before deleting a school year"
+                    "year-delete": "before deleting a school year",
+                    "full-restore": "before full restore"
                 }
             },
             "network": {
@@ -88,7 +92,18 @@
             "new_ph": "Leave empty to keep it",
             "confirm_ph": "The new password again",
             "need_current": "Enter the current password to confirm.",
-            "need_username": "Enter a username."
+            "need_username": "Enter a username.",
+            "full": {
+                "title": "Full backup (for a new computer)",
+                "description": "Saves everything into one file: schedule lists, one-off bells, the calendar, settings, sound files, playlist folders and the login details. Keep it on a USB stick or another computer. On a new computer everything can be restored from this file.",
+                "download": "Download full backup",
+                "restore": "Restore from full backup…",
+                "working": "Restoring, this may take a while…",
+                "confirm": "Restore \"{f}\"? Schedule lists, calendar and settings are replaced by the ones in the backup; sound files are added. The current state is backed up first, so this can be undone too.",
+                "done": "Done: {s} schedules and {f} files restored.",
+                "missing": "Note: {n} schedules have a missing sound file – they are shown in red in the list.",
+                "relogin": "The login details also came from the backup: log in again with the saved name and password."
+            }
         },
         "upload": {
             "title": "Upload Audio File",
@@ -156,7 +171,10 @@
             "mute": "Mute",
             "unmute": "Unmute",
             "volume": "Volume",
-            "action": "Action"
+            "action": "Action",
+            "missing": "⚠ sound file missing – will not play",
+            "missing_folder": "⚠ folder missing – will not play",
+            "playlist_word": "playlist"
         },
         "schedule_lists": {
             "title": "Schedule Lists",
@@ -261,7 +279,8 @@
                 "Friday",
                 "Saturday",
                 "Sunday"
-            ]
+            ],
+            "missing": "⚠ {n} missing sound files"
         },
         "kind": {
             "label": "Type",
@@ -504,7 +523,10 @@
                 "warning": "Figyelem: Ez véglegesen lecseréli az összes ütemezést a jelenlegi listájában. Először készítsen biztonsági mentést az exportálással!",
                 "select_file_error": "Először válasszon ki egy CSV fájlt",
                 "importing": "Importálás...",
-                "exporting": "Exportálás..."
+                "exporting": "Exportálás...",
+                "result": "{n} ütemezés beolvasva.",
+                "skipped": "{n} sor kimaradt (a régi program a lejátszási listák mappáját nem mentette el: ezeket kézzel kell újra felvenni). Sorok: {rows}.",
+                "missing": "Figyelem: {n} ütemezés hangfájlja hiányzik ezen a gépen – töltsd fel őket."
             },
             "general": "Általános",
             "default_lang": "A program alapértelmezett nyelve",
@@ -526,7 +548,8 @@
                     "list-delete": "rend törlése előtt",
                     "import": "importálás előtt",
                     "restore": "visszaállítás előtt",
-                    "year-delete": "tanév törlése előtt"
+                    "year-delete": "tanév törlése előtt",
+                    "full-restore": "teljes visszaállítás előtt"
                 }
             },
             "network": {
@@ -544,7 +567,18 @@
             "new_ph": "Hagyd üresen, ha nem változik",
             "confirm_ph": "Az új jelszó még egyszer",
             "need_current": "A módosításhoz add meg a jelenlegi jelszót.",
-            "need_username": "Add meg a felhasználónevet."
+            "need_username": "Add meg a felhasználónevet.",
+            "full": {
+                "title": "Teljes mentés (gépcseréhez)",
+                "description": "Egyetlen fájlba ment mindent: a rendeket, az egyszeri csengetéseket, a naptárat, a beállításokat, a hangfájlokat, a lejátszási mappákat és a bejelentkezési adatokat. Tedd el pendrive-ra vagy más gépre. Új gépen ezzel a fájllal minden visszaállítható.",
+                "download": "Teljes mentés letöltése",
+                "restore": "Visszaállítás teljes mentésből…",
+                "working": "Visszaállítás folyamatban, ez eltarthat egy ideig…",
+                "confirm": "Visszaállítod a(z) „{f}” mentést? A rendek, a naptár és a beállítások a mentésben lévőkre cserélődnek, a hangfájlok hozzáadódnak. A jelenlegi állapotról előtte biztonsági mentés készül, így ez is visszavonható.",
+                "done": "Kész: {s} ütemezés és {f} fájl visszaállítva.",
+                "missing": "Figyelem: {n} ütemezés hangfájlja hiányzik – a listában pirossal látszanak.",
+                "relogin": "A bejelentkezési adatok is a mentésből jöttek: jelentkezz be újra a mentett névvel és jelszóval."
+            }
         },
         "upload": {
             "title": "Hangfájl feltöltése",
@@ -612,7 +646,10 @@
             "mute": "Némítás",
             "unmute": "Némítás feloldása",
             "volume": "Hangerő",
-            "action": "Művelet"
+            "action": "Művelet",
+            "missing": "⚠ hiányzik a hangfájl – nem fog szólni",
+            "missing_folder": "⚠ hiányzik a mappa – nem fog szólni",
+            "playlist_word": "lejátszási lista"
         },
         "schedule_lists": {
             "title": "Ütemezési listák",
@@ -717,7 +754,8 @@
                 "péntek",
                 "szombat",
                 "vasárnap"
-            ]
+            ],
+            "missing": "⚠ {n} hiányzó hangfájl"
         },
         "kind": {
             "label": "Típus",
@@ -938,7 +976,6 @@
             "Row {n}: Audio file cannot be empty": "{n}. sor: hiányzik a hangfájl.",
             "Row {n}: Invalid day name \"{x}\". Use Monday, Tuesday, etc.": "{n}. sor: hibás napnév („{x}”). Használd: Monday, Tuesday stb.",
             "Row {n}: Invalid time format. Use HH:MM (e.g., 14:30)": "{n}. sor: hibás időformátum. Használd: ÓÓ:PP (pl. 14:30).",
-            "Row {n}: {x}": "{n}. sor: {x}",
             "Invalid current password": "Hibás a jelenlegi jelszó.",
             "Invalid date": "Hibás dátum.",
             "Invalid date range": "Hibás dátumtartomány.",
@@ -963,7 +1000,7 @@
             "No active schedule list found": "Nincs aktív csengetési rend.",
             "No audio files found in the selected folder": "A kiválasztott mappában nincs hangfájl.",
             "No file part": "Nincs kiválasztott fájl.",
-            "No file selected": "Nincs kiválasztott fájl.",
+            "No file selected": "Nincs kiválasztva fájl.",
             "No file uploaded": "Nincs feltöltött fájl.",
             "No selected file": "Nincs kiválasztott fájl.",
             "Nothing to save": "Nincs mit menteni.",
@@ -977,7 +1014,16 @@
             "Volume must be 0.0-1.0": "A hangerő 0 és 100% között lehet.",
             "Volume must be between 0.0 and 1.0": "A hangerő 0 és 100% között lehet.",
             "Username is required": "Add meg a felhasználónevet.",
-            "The new password is too short (at least 4 characters)": "Az új jelszó túl rövid (legalább 4 karakter)."
+            "The new password is too short (at least 4 characters)": "Az új jelszó túl rövid (legalább 4 karakter).",
+            "Row {n}: Volume must be 0-100": "{n}. sor: a hangerő 0 és 100 között lehet.",
+            "Row {n}: Playlist folder not found": "{n}. sor: a mappa nem található.",
+            "Row {n}: Invalid file name": "{n}. sor: hibás fájlnév.",
+            "This is not a full backup file of this program": "Ez nem a program teljes mentésfájlja.",
+            "The backup was made by a newer version of the program": "A mentés a program újabb változatával készült – előbb frissítsd a programot.",
+            "The backup file is too large": "A mentésfájl túl nagy.",
+            "The backup file contains an invalid file name": "A mentésfájl hibás fájlnevet tartalmaz, nem állítható vissza.",
+            "The database in the backup is damaged": "A mentésben lévő adatbázis sérült.",
+            "Row {n}: {x}": "{n}. sor: {x}"
         },
         "days_ui": {
             "workdays": "Munkanapok (H–P)",

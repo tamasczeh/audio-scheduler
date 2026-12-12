@@ -75,6 +75,18 @@
             <button type="button" class="btn cal-small cal-new" id="backupNow">{{ translations.settings.backups.create }}</button>
             <div id="backupList" class="backup-list"></div>
         </div>
+        <!-- Full backup -->
+        <div class="export-section backups-section">
+            <h3 class="export-title"><i class="fas fa-archive"></i> {{ translations.settings.full.title }}</h3>
+            <p class="export-description">{{ translations.settings.full.description }}</p>
+            <div class="full-backup-actions">
+                <a class="btn cal-small cal-new" href="/backups/full" download><i class="fas fa-download"></i> {{ translations.settings.full.download }}</a>
+                <input type="file" id="fullRestoreFile" accept=".zip" class="visually-hidden">
+                <label for="fullRestoreFile" class="btn cal-small file-pick-btn"><i class="fas fa-upload"></i> {{ translations.settings.full.restore }}</label>
+            </div>
+            <div id="fullRestoreStatus" class="message" style="display:none"></div>
+        </div>
+        <script type="application/json" id="full-i18n">{{ translations.settings.full|tojson|safe }}</script>
         <script type="application/json" id="backups-i18n">{{ translations.settings.backups|tojson|safe }}</script>
 
         <!-- CSV Export Section -->
@@ -192,7 +204,35 @@
                 box.appendChild(row);
             });
         }
+        const F = JSON.parse(document.getElementById('full-i18n').textContent);
+        async function fullRestore(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file || !confirm(F.confirm.replace('{f}', file.name))) return;
+            const box = document.getElementById('fullRestoreStatus');
+            box.className = 'message'; box.style.display = 'block'; box.textContent = F.working;
+            const fd = new FormData();
+            fd.append('backup_file', file);
+            let j;
+            try {
+                const r = await fetch('/backups/full_restore', { method: 'POST', body: fd });
+                j = await r.json();
+            } catch (e) { j = { success: false, error: String(e) }; }
+            if (!j.success) {
+                box.className = 'message error'; box.textContent = trMsg(j.error || 'Error');
+                return;
+            }
+            const lines = [F.done.replace('{s}', j.schedules).replace('{f}', j.files)];
+            if (j.missing_files) lines.push(F.missing.replace('{n}', j.missing_files));
+            if (j.relogin) lines.push(F.relogin);
+            box.className = 'message ' + (j.missing_files ? 'error' : 'success');
+            box.textContent = lines.join(' ');
+            if (j.relogin) { alert(lines.join('\n\n')); window.location.href = '/login'; return; }
+            loadBackups();
+            if (window.updateStatusBar) window.updateStatusBar();
+        }
         document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('fullRestoreFile').addEventListener('change', e => fullRestore(e.target));
             loadBackups();
             document.getElementById('backupNow').addEventListener('click', async () => {
                 await fetch('/backups/create', { method: 'POST' });
@@ -385,21 +425,19 @@
             const data = await response.json();
             
             if (data.success) {
-                statusDiv.textContent = data.message;
-                statusDiv.className = 'message success';
+                const I = {{ translations.settings.import|tojson }};
+                const lines = [(I.result || '{n}').replace('{n}', data.imported)];
+                if (data.skipped_rows && data.skipped_rows.length)
+                    lines.push((I.skipped || '').replace('{n}', data.skipped_rows.length).replace('{rows}', data.skipped_rows.join(', ')));
+                if (data.missing_files) lines.push((I.missing || '').replace('{n}', data.missing_files));
+                statusDiv.textContent = lines.join(' ');
+                statusDiv.className = 'message ' + (lines.length > 1 ? 'error' : 'success');
                 statusDiv.style.display = 'block';
-                
-                // Clear file input
                 fileInput.value = '';
                 document.getElementById('fileName').textContent = '';
-                
-                // Refresh the page after a short delay to show updated schedules
-                setTimeout(() => {
-                    window.location.reload();
-                }, 2000);
-                
+                if (window.updateStatusBar) window.updateStatusBar();
             } else {
-                statusDiv.textContent = data.error || '{{ translations.settings.export.error }}';
+                statusDiv.textContent = data.error ? trMsg(data.error) : '{{ translations.settings.export.error }}';
                 statusDiv.className = 'message error';
                 statusDiv.style.display = 'block';
             }

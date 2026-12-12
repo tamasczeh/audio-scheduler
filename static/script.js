@@ -597,16 +597,19 @@ async function loadSchedules() {
             const kindTitle = (appTranslations.kind && appTranslations.kind[schedule.kind]) || schedule.kind;
             const displayName = `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span>&nbsp;` +
                 (schedule.schedule_type === 'playlist'
-                    ? (schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (Playlist)' : 'Playlist')
-                    : schedule.filename) +
-                (schedule.label ? `<div class="sched-label">${escapeHtml(schedule.label)}</div>` : '');
+                    ? escapeHtml(schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (' + (appTranslations.current_schedules.playlist_word || 'Playlist') + ')' : 'Playlist')
+                    : escapeHtml(schedule.filename)) +
+                (schedule.label ? `<div class="sched-label">${escapeHtml(schedule.label)}</div>` : '') +
+                (schedule.missing ? `<div class="sched-missing">${escapeHtml((schedule.schedule_type === 'playlist'
+                    ? appTranslations.current_schedules.missing_folder : appTranslations.current_schedules.missing) || 'missing')}</div>` : '');
             
             const muteButtonTitle = schedule.is_muted 
                 ? (appTranslations.current_schedules.unmute || 'Unmute')
                 : (appTranslations.current_schedules.mute || 'Mute');
             const muteButtonIcon = schedule.is_muted ? 'fa-volume-up' : 'fa-volume-mute';
             const muteButtonClass = schedule.is_muted ? 'unmute' : 'mute';
-            const rowClass = (schedule.is_muted ? 'muted' : '') + (schedule.expired ? ' expired' : '');
+            const rowClass = (schedule.is_muted ? 'muted' : '') + (schedule.expired ? ' expired' : '') +
+                             (schedule.missing && !schedule.expired ? ' missing' : '');
             
             const volumePercent = Math.round((schedule.volume || 1.0) * 100);
             
@@ -1106,6 +1109,7 @@ async function loadPlaylistSchedules() {
             const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
             const daysText = schedule.one_off ? formatOnceDate(schedule.run_date) : formatDays(schedule.days);
             if (schedule.expired) row.classList.add('expired');
+            if (schedule.missing && !schedule.expired) row.classList.add('missing');
             
             // Create combined configuration text
             const durationText = schedule.playlist_duration ? `${schedule.playlist_duration} min` : (appTranslations.playlist?.unlimited || 'Unlimited');
@@ -1132,7 +1136,7 @@ async function loadPlaylistSchedules() {
             const deleteTitle = appTranslations.current_schedules?.delete || 'Delete';
             
             row.innerHTML = `
-                <td>${folderName}</td>
+                <td>${escapeHtml(folderName)}${schedule.missing ? `<div class="sched-missing">${escapeHtml(appTranslations.current_schedules?.missing_folder || 'missing')}</div>` : ''}</td>
                 <td>${schedule.time}</td>
                 <td>${daysText}</td>
                 <td>${configurationText}</td>
@@ -1229,6 +1233,13 @@ async function loadPlaylistSchedules() {
                 nextEl.textContent = s.next_none || '';
             }
             renderToday(listEl, data, s);
+            if (data.missing_files) {
+                const a = document.createElement('a');
+                a.className = 'missing-warning';
+                a.href = '/';
+                a.textContent = (s.missing || '{n}').replace('{n}', data.missing_files);
+                listEl.appendChild(a);
+            }
             if (window.renderNowPlaying) window.renderNowPlaying(data.now_playing);
             if (window.renderSwitches) window.renderSwitches(data.switches, data.next, nextEl);
         } catch (e) {
