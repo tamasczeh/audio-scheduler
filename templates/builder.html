@@ -75,16 +75,16 @@
                 {% endfor %}
             </div>
         </div>
-        <div class="form-row">
+        <div class="form-row b-target-row">
             <div class="form-group">
                 <label for="bTarget">{{ b.target }}</label>
                 <select id="bTarget" class="entry-select">
-                    <option value="new" selected>{{ b.new_list }} …</option>
+                    <option value="new" selected>{{ b.new_option }}</option>
                     {% for l in lists %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
                 </select>
             </div>
             <div class="form-group" id="bNewNameRow" hidden>
-                <label for="bNewName">{{ b.new_list }}</label>
+                <label for="bNewName">{{ b.new_name }}</label>
                 <input type="text" id="bNewName" maxlength="100" placeholder="{{ b.new_list_ph }}">
             </div>
         </div>

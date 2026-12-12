@@ -389,7 +389,9 @@
             "ev_in": "start",
             "ev_out": "end",
             "ev_warn": "warning",
-            "ev_pre": "signal"
+            "ev_pre": "signal",
+            "new_option": "New schedule",
+            "new_name": "Name of the new schedule"
         }
     },
     "hu": {
@@ -782,7 +784,9 @@
             "ev_in": "becsengő",
             "ev_out": "kicsengő",
             "ev_warn": "jelző",
-            "ev_pre": "jelzés"
+            "ev_pre": "jelzés",
+            "new_option": "Új rend",
+            "new_name": "Az új rend neve"
         }
     },
     "de": {
