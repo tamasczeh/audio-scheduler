@@ -50,11 +50,12 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-info">
-                <p>&copy; 2025 Audio Scheduler. Made with <i class="fas fa-heart"></i> by István Szalontai</p>
+                {% set footer_t = translations.footer if translations and translations.footer else {} %}
+                <p>{{ footer_t.edition or 'Audio Scheduler – enhanced edition' }} · {{ footer_t.original_by or 'Original program by István Szalontai' }}</p>
             </div>
             <div class="footer-links">
                 <a href="{{ url_for('manual') }}" title="Help"><i class="fas fa-question-circle"></i></a>
-                <a href="https://github.com/pisti72/audio-scheduler" target="_blank" title="Source Code"><i class="fab fa-github"></i></a>
+                <a href="https://github.com/tamasczeh/audio-scheduler" target="_blank" title="Source Code"><i class="fab fa-github"></i></a>
             </div>
         </div>
     </footer>

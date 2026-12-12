@@ -94,7 +94,7 @@
             "folder_preview": "Audio files:",
             "current_title": "Active Playlist Schedules",
             "current_folder": "Folder",
-            "current_time": "Time", 
+            "current_time": "Time",
             "current_days": "Days",
             "current_properties": "Properties",
             "current_next_run": "Next run",
@@ -141,7 +141,9 @@
         },
         "footer": {
             "made_with": "Made with",
-            "by": "by"
+            "by": "by",
+            "edition": "Audio Scheduler – enhanced edition",
+            "original_by": "Original program by István Szalontai"
         },
         "manual": {
             "title": "User Manual",
@@ -319,7 +321,9 @@
         },
         "footer": {
             "made_with": "Készítette",
-            "by": "által"
+            "by": "által",
+            "edition": "Audio Scheduler – továbbfejlesztett változat",
+            "original_by": "Az eredeti program szerzője: István Szalontai"
         },
         "manual": {
             "title": "Felhasználói kézikönyv",
@@ -354,8 +358,7 @@
                 "body": "A Beállítások menüben módosítható a felhasználónév és a jelszó. A nyelv a fejlécből váltható."
             }
         }
-    }
-    ,
+    },
     "de": {
         "title": "Audio Scheduler",
         "login": {
@@ -534,8 +537,7 @@
                 "body": "Benutzername und Passwort unter Einstellungen ändern. Sprache oben im Header umschalten."
             }
         }
-    }
-    ,
+    },
     "es": {
         "title": "Programador de Audio",
         "login": {
