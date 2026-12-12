@@ -46,6 +46,7 @@
     </header>
 
     {% if session.get('logged_in') and request.endpoint != 'login' %}
+    <div class="top-panels">
     <div id="statusBar" class="status-bar status-loading" role="status" aria-live="polite">
         <div class="status-item status-audio">
             <span class="status-dot"></span>
@@ -54,8 +55,13 @@
         <div class="status-item" id="statusNext"></div>
         <div class="status-item" id="statusList"></div>
     </div>
+    <div id="nowPlaying" class="now-playing" hidden></div>
+    </div>
     <script type="application/json" id="status-i18n">
         {{ (translations.status if translations and translations.status else {})|tojson|safe }}
+    </script>
+    <script type="application/json" id="now-playing-i18n">
+        {{ (translations.now_playing if translations and translations.now_playing else {})|tojson|safe }}
     </script>
     {% endif %}
     

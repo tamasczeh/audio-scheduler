@@ -44,10 +44,21 @@ class Schedule(db.Model):
     max_tracks = db.Column(db.Integer, nullable=True)  # Maximum number of tracks to play
     shuffle_mode = db.Column(db.Boolean, default=True)  # Random/shuffle playback
 
+    # 'bell' or 'music'. Bells have priority: music pauses while a bell rings.
+    # Empty means the default: playlists are music, single files are bells.
+    kind = db.Column(db.String(10), nullable=True)
+
+    @property
+    def effective_kind(self):
+        if self.schedule_type == 'playlist':
+            return 'music'
+        return self.kind if self.kind in ('bell', 'music') else 'bell'
+
     def to_dict(self):
         return {
             'id': self.id,
             'schedule_type': self.schedule_type,
+            'kind': self.effective_kind,
             'filename': self.filename,
             'folder_path': self.folder_path,
             'time': self.time,

@@ -1424,11 +1424,6 @@ tr.muted td {
 
 /* Status bar under the header */
 .status-bar {
-    /* Sits right under the fixed header and stays visible while scrolling */
-    position: sticky;
-    top: var(--header-height);
-    margin-top: var(--header-height);
-    z-index: 999;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 2rem;
@@ -1453,8 +1448,15 @@ tr.muted td {
 .status-bar.status-unknown .status-dot { background: #f9a825; }
 @keyframes status-blink { 50% { opacity: 0.2; } }
 
-/* The status bar already makes room for the fixed header */
-.status-bar ~ .container {
+/* Status bar + "Now playing": right under the fixed header, always visible */
+.top-panels {
+    position: sticky;
+    top: var(--header-height);
+    margin-top: var(--header-height);
+    z-index: 999;
+}
+/* The panels already make room for the fixed header */
+.top-panels ~ .container {
     margin-top: 0;
 }
 
@@ -1512,3 +1514,53 @@ tr.muted td {
 .volume-control .volume-unit {
     font-size: 0.95rem;
 }
+
+/* Bell / music type choice */
+.kind-choice {
+    display: flex;
+    gap: 1.5rem;
+    margin: 0.25rem 0;
+}
+.kind-choice label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: normal;
+    cursor: pointer;
+}
+.kind-choice input[type="radio"] { width: auto; margin: 0; }
+.kind-help { color: #666; font-size: 0.85rem; }
+.kind-select { margin-bottom: 1rem; }
+.kind-badge { font-size: 1.1em; }
+
+/* "Now playing" panel under the status bar */
+.now-playing {
+    background: #e3f2fd;
+    border-bottom: 1px solid #90caf9;
+    padding: 0.6rem max(1.5rem, calc((100% - 1200px) / 2 + 20px));
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.now-playing[hidden] { display: none; }
+.now-playing .np-title { font-weight: 700; }
+.now-playing .np-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+.now-playing .np-icon { font-size: 1.3rem; }
+.now-playing .np-text { min-width: 16rem; }
+.now-playing .np-info { color: #555; }
+.now-playing .np-btn {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid #90a4ae;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+.now-playing .np-btn:hover { background: #f1f8ff; }
+.now-playing .np-stop { border-color: #c62828; color: #c62828; }
+.now-playing .np-muted .np-text { text-decoration: line-through; color: #777; }

@@ -237,11 +237,14 @@ class SimpleScheduler:
                     return
                 
                 file_path = os.path.join(app.config['UPLOAD_FOLDER'], schedule.filename)
-                if os.path.exists(file_path):
-                    volume = schedule.volume if schedule.volume is not None else 1.0
-                    play_audio(file_path, volume)
-                else:
-                    audio_logger.error(f"Audio file not found: {file_path}")
+                volume = schedule.volume if schedule.volume is not None else 1.0
+                kind = schedule.effective_kind
+                label = os.path.splitext(schedule.filename)[0]
+            # Play outside the app context: a bell or music file can last minutes
+            if os.path.exists(file_path):
+                play_audio(file_path, volume, kind, label)
+            else:
+                audio_logger.error(f"Audio file not found: {file_path}")
         except Exception as e:
             audio_logger.error(f"Error playing audio {schedule_id}: {e}", exc_info=True)
     
@@ -291,51 +294,17 @@ if not app.debug:
     logging.getLogger('werkzeug').setLevel(logging.WARNING)
 
 # ---------------------------------------------------------------------------
-# Audio connection
+# Audio playback engine (bells and music, see audio_engine.py)
 #
-# The mixer connects to the sound server (PipeWire/PulseAudio) once. If the
-# sound server restarts (e.g. during an Ubuntu update), that connection is
-# silently lost: playback "succeeds" but nothing is heard. Therefore we
-# reconnect before every new playback, as long as nothing is playing.
+# It reconnects to the sound server before every new playback, so a
+# PipeWire/PulseAudio restart (e.g. during an Ubuntu update) does not leave
+# the bells silent, and it gives bells priority over music.
 # ---------------------------------------------------------------------------
-_mixer_lock = threading.RLock()
+from audio_engine import AudioEngine
+audio_engine = AudioEngine(audio_logger, playlist_logger,
+                           output_status_fn=lambda: get_audio_output_status())
 
-def _init_mixer():
-    """(Re)connect pygame's mixer to the sound server. Returns True on success."""
-    global audio_available
-    # Force SDL to use PulseAudio (which works with PipeWire too)
-    # This ensures audio goes to the default audio device, not HDMI
-    os.environ['SDL_AUDIODRIVER'] = 'pulseaudio'
-    with _mixer_lock:
-        try:
-            if pygame.mixer.get_init():
-                pygame.mixer.quit()
-            pygame.mixer.init()
-            audio_available = True
-            return True
-        except Exception as e:
-            audio_available = False
-            audio_logger.warning(f"Audio system not available: {str(e)}")
-            return False
-
-def ensure_audio_ready():
-    """Make sure a fresh connection to the sound server exists before playing.
-
-    If something is playing right now, the current connection is kept so the
-    playback is not cut off.
-    """
-    with _mixer_lock:
-        try:
-            if pygame.mixer.get_init() and pygame.mixer.music.get_busy():
-                return True
-        except Exception:
-            pass
-        ok = _init_mixer()
-        if ok:
-            audio_logger.debug("Audio connection refreshed before playback")
-        return ok
-
-if _init_mixer():
+if audio_engine.init_mixer():
     audio_logger.info("Audio system initialized successfully")
 
 # ---------------------------------------------------------------------------
@@ -372,7 +341,7 @@ def get_audio_output_status():
         status = {'state': 'unknown', 'device': ''}  # wpctl not installed
     except Exception as e:
         status = {'state': 'unknown', 'device': str(e)}
-    if not audio_available and status['state'] == 'ok':
+    if not audio_engine.available and status['state'] == 'ok':
         status = {'state': 'error', 'device': status['device']}
     _audio_status_cache.update(time=now, value=status)
     return status
@@ -400,6 +369,30 @@ def _audio_watch_loop():
 # Initialize database
 db.init_app(app)
 migrate = Migrate(app, db)
+
+# Columns added by this edition. Existing databases (created by earlier
+# versions with db.create_all, which never adds columns to an existing table)
+# get them automatically at start-up; existing schedules stay untouched.
+NEW_COLUMNS = {
+    'schedule': [('kind', 'VARCHAR(10)')],
+}
+
+def upgrade_database():
+    """Create missing tables and add missing columns (safe to run every start)."""
+    from sqlalchemy import inspect, text
+    with app.app_context():
+        db.create_all()
+        inspector = inspect(db.engine)
+        for table, columns in NEW_COLUMNS.items():
+            existing = {c['name'] for c in inspector.get_columns(table)}
+            for name, sql_type in columns:
+                if name not in existing:
+                    with db.engine.begin() as conn:
+                        conn.execute(text(f'ALTER TABLE {table} ADD COLUMN {name} {sql_type}'))
+                    logger.info(f"Database upgraded: added column {table}.{name}")
+
+# Must run before the scheduler starts reading schedules
+upgrade_database()
 
 # Initialize scheduler only once (not in reloader process)
 # Flask debug mode spawns two processes: main (worker) and reloader
@@ -496,220 +489,57 @@ def reload_all_schedules():
         return
     logger.info("✅ Schedules will be automatically reloaded from database by SimpleScheduler")
 
-def play_audio(file_path, volume=1.0):
+def play_audio(file_path, volume=1.0, kind='bell', label=None):
+    """Play one file. Bells pause the music; 'music' files pause for bells.
+
+    Blocks until playback has finished (it is called from its own thread).
+    """
     try:
-        if not ensure_audio_ready():
-            audio_logger.warning(f"Audio playback skipped (no audio device): {file_path}")
-            return
-        with _mixer_lock:
-            pygame.mixer.music.load(file_path)
-            pygame.mixer.music.set_volume(volume)
-            pygame.mixer.music.play()
-        output = get_audio_output_status()
-        audio_logger.info(f"Playing audio: {file_path} at volume {volume} (output: {output['device'] or output['state']})")
-        if output['state'] in ('no_device', 'error'):
-            audio_logger.warning(f"Played {file_path} but there is NO USABLE AUDIO OUTPUT - nothing was heard!")
+        if kind == 'music':
+            audio_engine.play_music_file(file_path, volume, label)
+        else:
+            audio_engine.play_bell(file_path, volume, label)
     except Exception as e:
-        audio_logger.error(f"Error playing audio: {str(e)}")
+        audio_logger.error(f"Error playing audio: {str(e)}", exc_info=True)
 
 def play_playlist(schedule_id):
-    """Play a playlist based on schedule configuration"""
-    
+    """Play a playlist schedule (blocks until it ends; runs in its own thread)."""
     try:
-        # Ensure we're in an application context for database access
         with app.app_context():
-            # Get the schedule
             schedule = db.session.get(Schedule, schedule_id)
             if not schedule or schedule.schedule_type != 'playlist':
                 playlist_logger.error(f"Invalid playlist schedule ID: {schedule_id}")
                 return
-                
-            # Check if muted
             if schedule.is_muted:
                 playlist_logger.info(f"Playlist schedule {schedule_id} is muted, skipping")
                 return
-            
-            # Get folder path and validate
+
             folder_path = APP_ROOT.joinpath(schedule.folder_path)
             if not folder_path.exists() or not folder_path.is_dir():
                 playlist_logger.error(f"Playlist folder not found: {folder_path}")
                 return
-            
-            # Get audio files
+
             audio_files = []
             for ext in ['*.mp3', '*.wav', '*.ogg', '*.m4a', '*.flac']:
                 audio_files.extend(list(folder_path.glob(ext)))
                 audio_files.extend(list(folder_path.glob(ext.upper())))
-            
             if not audio_files:
                 playlist_logger.warning(f"No audio files found in playlist folder: {folder_path}")
                 return
-            
-            # Sort alphabetically first to ensure consistent order
-            audio_files.sort(key=lambda f: f.name.lower())
-            
-            # Shuffle if enabled
+
+            # Sort alphabetically first to ensure consistent order, then shuffle if enabled
+            audio_files = sorted(set(audio_files), key=lambda f: f.name.lower())
             if schedule.shuffle_mode:
                 random.shuffle(audio_files)
-            
-            playlist_logger.info(f"Starting playlist: {schedule.folder_path}, Duration: {schedule.playlist_duration or 60}min, Interval: {schedule.track_interval}sec, Volume: {schedule.volume or 1.0}")
-            
-            # Get volume
-            volume = schedule.volume if schedule.volume is not None else 1.0
-            
-            # Start playlist in a separate thread
-            playlist_thread = threading.Thread(
-                target=_run_playlist,
-                args=(audio_files, schedule.playlist_duration or 60, schedule.track_interval, schedule.max_tracks, schedule.shuffle_mode, volume),
-                daemon=True
-            )
-            playlist_thread.start()
-        
+
+            args = dict(files=audio_files, label=folder_path.name,
+                        duration_minutes=schedule.playlist_duration or 60,
+                        track_interval=schedule.track_interval, max_tracks=schedule.max_tracks,
+                        shuffle=schedule.shuffle_mode,
+                        volume=schedule.volume if schedule.volume is not None else 1.0)
+        audio_engine.play_playlist(**args)
     except Exception as e:
-        playlist_logger.error(f"Error starting playlist {schedule_id}: {str(e)}")
-
-def _run_playlist(audio_files, duration_minutes, track_interval_seconds, max_tracks, shuffle_mode, volume=1.0):
-    """Run the playlist in a separate thread"""
-    
-    if not ensure_audio_ready():
-        playlist_logger.warning("Audio playback skipped (no audio device)")
-        return
-    if get_audio_output_status()['state'] in ('no_device', 'error'):
-        playlist_logger.warning("Playlist starting but there is NO USABLE AUDIO OUTPUT - nothing will be heard!")
-
-    start_time = time.time()
-    # Handle None duration by setting a default of 60 minutes
-    if duration_minutes is None:
-        duration_minutes = 60
-        playlist_logger.warning("No duration specified, using default of 60 minutes")
-    end_time = start_time + (duration_minutes * 60)
-    tracks_played = 0
-    file_list = list(audio_files)  # Make a copy
-    
-    # Fade out settings
-    fade_duration = 5.0  # Fade out over 5 seconds
-    
-    while time.time() < end_time and (max_tracks is None or tracks_played < max_tracks):
-        # If we've played all files and shuffle is enabled, reshuffle
-        if not file_list and shuffle_mode:
-            file_list = list(audio_files)
-            random.shuffle(file_list)
-        elif not file_list:
-            # If no shuffle, reset to original list
-            file_list = list(audio_files)
-        
-        # Get next file
-        audio_file = file_list.pop(0)
-        
-        # Check if this will be the last track based on playlist constraints
-        # (NOT based on time remaining - that would cut songs short)
-        is_last_track = (
-            (max_tracks is not None and tracks_played + 1 >= max_tracks) or
-            (not file_list and (max_tracks is None or tracks_played + 1 < max_tracks))
-        )
-        
-        try:
-            playlist_logger.info(f"Playing playlist track: {audio_file.name} at volume {volume}{' (LAST TRACK - will fade out)' if is_last_track else ''}")
-            # Fresh sound server connection for every track (keeps working
-            # even if the sound server restarted during a long playlist)
-            ensure_audio_ready()
-            with _mixer_lock:
-                pygame.mixer.music.load(str(audio_file))
-                pygame.mixer.music.set_volume(volume)
-                pygame.mixer.music.play()
-            
-            # Wait for the track to finish playing completely
-            track_start = time.time()
-            fade_started = False
-            fade_start_time = None
-            
-            # Get the music length if possible (in seconds)
-            try:
-                music_length = pygame.mixer.Sound(str(audio_file)).get_length()
-            except:
-                music_length = None
-            
-            # Wait for track to finish playing naturally
-            while pygame.mixer.music.get_busy():
-                current_time = time.time()
-                
-                # Check if we've exceeded the total playlist duration while playing
-                if current_time >= end_time:
-                    pygame.mixer.music.fadeout(1000)  # 1 second fadeout when time limit reached
-                    playlist_logger.info("Track fading out due to playlist duration limit")
-                    time.sleep(1.1)
-                    break
-                
-                # Apply fade out for last track
-                if is_last_track and not fade_started:
-                    # Calculate when to start fading
-                    if music_length is not None:
-                        # If we know the track length, start fading in the last 5 seconds
-                        elapsed = current_time - track_start
-                        if elapsed >= music_length - fade_duration:
-                            fade_started = True
-                            fade_start_time = current_time
-                            playlist_logger.info(f"Starting fade-out for last track (track length: {music_length:.1f}s)")
-                    else:
-                        # If we don't know the length, start fading after 30 seconds of playback
-                        # or when there's less than 5 seconds of playlist time remaining
-                        elapsed = current_time - track_start
-                        time_remaining = end_time - current_time
-                        if elapsed >= 30 or time_remaining <= fade_duration:
-                            fade_started = True
-                            fade_start_time = current_time
-                            playlist_logger.info(f"Starting fade-out for last track (elapsed: {elapsed:.1f}s)")
-                
-                # Apply gradual volume reduction during fade
-                if fade_started and fade_start_time is not None:
-                    elapsed_fade = current_time - fade_start_time
-                    if elapsed_fade < fade_duration:
-                        # Linear fade from volume to 0
-                        fade_progress = elapsed_fade / fade_duration
-                        current_volume = volume * (1.0 - fade_progress)
-                        pygame.mixer.music.set_volume(max(0.0, current_volume))
-                    else:
-                        # Fade complete, stop the music
-                        pygame.mixer.music.fadeout(100)  # Quick final fadeout
-                        playlist_logger.info("Fade-out complete, stopping track")
-                        time.sleep(0.2)
-                        break
-                
-                time.sleep(0.1)
-            
-            track_end = time.time()
-            track_duration = track_end - track_start
-            playlist_logger.info(f"Track '{audio_file.name}' finished after {track_duration:.1f}s")
-            
-            tracks_played += 1
-            
-            # Check if we've exceeded the total playlist duration
-            if time.time() >= end_time:
-                break
-                
-            # If this was the last track, exit the loop
-            if is_last_track:
-                playlist_logger.info("Last track completed, ending playlist")
-                break
-                
-            # Wait for the interval time before starting the next track
-            if track_interval_seconds and track_interval_seconds > 0:
-                # Check if we have enough time left for the full interval
-                if time.time() + track_interval_seconds < end_time:
-                    playlist_logger.debug(f"Waiting {track_interval_seconds}s interval before next track")
-                    time.sleep(track_interval_seconds)
-                else:
-                    # Wait only for the remaining time if playlist duration is about to end
-                    remaining_time = end_time - time.time()
-                    if remaining_time > 0:
-                        playlist_logger.debug(f"Waiting {remaining_time:.1f}s (shortened interval due to playlist duration limit)")
-                        time.sleep(remaining_time)
-                
-        except Exception as e:
-            playlist_logger.error(f"Error playing playlist track {audio_file}: {str(e)}")
-            tracks_played += 1  # Count failed attempts to prevent infinite loops
-    
-    playlist_logger.info(f"Playlist finished. Played {tracks_played} tracks in {(time.time() - start_time) / 60:.1f} minutes")
+        playlist_logger.error(f"Error starting playlist {schedule_id}: {str(e)}", exc_info=True)
 
 @app.route('/audio/<path:filename>')
 @login_required
@@ -1032,6 +862,7 @@ def index():
     js_translations = json.dumps({
            'navigation': translations['navigation'],
         'days_list': translations['schedule']['days_list'],
+        'kind': translations.get('kind', {}),
            'current_schedules': translations['current_schedules'],
            'schedule_lists': translations.get('schedule_lists', {}),
            'playlist': translations.get('playlist', {}),
@@ -1189,6 +1020,9 @@ def schedule_audio():
         return jsonify({'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
     if not is_valid_days(days):
         return jsonify({'error': 'Invalid days'}), 400
+    kind = data.get('kind') or 'bell'
+    if kind not in ('bell', 'music'):
+        return jsonify({'error': 'Invalid kind'}), 400
 
     # Get active schedule list
     active_list = ScheduleList.query.filter_by(is_active=True).first()
@@ -1210,7 +1044,8 @@ def schedule_audio():
         thursday=3 in days,
         friday=4 in days,
         saturday=5 in days,
-        sunday=6 in days
+        sunday=6 in days,
+        kind=kind
     )
 
     db.session.add(schedule)
@@ -1370,7 +1205,31 @@ def get_status():
         'next': next_item,
         'active_list': active_list.name if active_list else None,
         'server_time': datetime.now().strftime('%H:%M'),
+        'now_playing': audio_engine.now_playing(),
     })
+
+@app.route('/now_playing/<target>/<action>', methods=['POST'])
+@login_required
+def now_playing_control(target, action):
+    """Live control of what is playing now. Never changes the saved schedule."""
+    if target not in ('music', 'bell'):
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    if action == 'volume':
+        try:
+            volume = float(data.get('volume'))
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'error': 'Volume must be 0.0-1.0'}), 400
+        if not 0.0 <= volume <= 1.0:
+            return jsonify({'success': False, 'error': 'Volume must be 0.0-1.0'}), 400
+        ok = audio_engine.set_volume(target, volume)
+    elif action == 'mute':
+        ok = audio_engine.set_muted(target, bool(data.get('muted')))
+    elif action == 'stop':
+        ok = audio_engine.stop(target)
+    else:
+        abort(404)
+    return jsonify({'success': ok, 'now_playing': audio_engine.now_playing()})
 
 @app.route('/get_playlist_folders', methods=['GET'])
 @login_required
@@ -1441,6 +1300,11 @@ def update_schedule(schedule_id):
         return jsonify({'success': False, 'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
     if not is_valid_days(new_days):
         return jsonify({'success': False, 'error': 'Invalid days'}), 400
+    new_kind = data.get('kind')
+    if new_kind is not None and new_kind not in ('bell', 'music'):
+        return jsonify({'success': False, 'error': 'Invalid kind'}), 400
+    if new_kind and schedule.schedule_type != 'playlist':
+        schedule.kind = new_kind
 
     # Update fields
     schedule.time = new_time

@@ -197,6 +197,25 @@
                 "Saturday",
                 "Sunday"
             ]
+        },
+        "kind": {
+            "label": "Type",
+            "bell": "Bell",
+            "music": "Music",
+            "help": "Bells have priority: if music is playing, it pauses for the bell and then continues."
+        },
+        "now_playing": {
+            "title": "Now playing",
+            "bell": "Bell",
+            "music": "Music",
+            "paused": "paused for the bell",
+            "remaining": "remaining",
+            "mute": "Mute",
+            "unmute": "Unmute",
+            "stop": "Stop",
+            "min": "min",
+            "sec": "s",
+            "confirm_stop": "Stop the current playback?"
         }
     },
     "hu": {
@@ -397,6 +416,25 @@
                 "szombat",
                 "vasárnap"
             ]
+        },
+        "kind": {
+            "label": "Típus",
+            "bell": "Csengő",
+            "music": "Zene",
+            "help": "A csengőnek elsőbbsége van: ha közben zene szól, az a csengetés idejére szünetel, majd folytatódik."
+        },
+        "now_playing": {
+            "title": "Most szól",
+            "bell": "Csengő",
+            "music": "Zene",
+            "paused": "szünetel a csengetés idejére",
+            "remaining": "még",
+            "mute": "Némítás",
+            "unmute": "Hang vissza",
+            "stop": "Leállítás",
+            "min": "perc",
+            "sec": "mp",
+            "confirm_stop": "Leállítod a mostani lejátszást?"
         }
     },
     "de": {

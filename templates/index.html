@@ -64,6 +64,14 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label>{{ translations.kind.label if translations.kind else 'Type' }}:</label>
+                        <div class="kind-choice">
+                            <label><input type="radio" name="scheduleKind" value="bell" checked> 🔔 {{ translations.kind.bell if translations.kind else 'Bell' }}</label>
+                            <label><input type="radio" name="scheduleKind" value="music"> 🎵 {{ translations.kind.music if translations.kind else 'Music' }}</label>
+                        </div>
+                        <small class="kind-help">{{ translations.kind.help if translations.kind else '' }}</small>
+                    </div>
+                    <div class="form-group">
                         <label for="timeInput">
                             <i class="fas fa-clock"></i>
                             {{ translations.schedule.time }}
@@ -256,6 +264,13 @@
             <div class="time-select">
                 <label for="editScheduleTime">{{ translations.schedule.time }}:</label>
                 <input type="time" id="editScheduleTime">
+            </div>
+            <div class="kind-select" id="editKindRow">
+                <label>{{ translations.kind.label if translations.kind else 'Type' }}:</label>
+                <div class="kind-choice">
+                    <label><input type="radio" name="editKind" value="bell"> 🔔 {{ translations.kind.bell if translations.kind else 'Bell' }}</label>
+                    <label><input type="radio" name="editKind" value="music"> 🎵 {{ translations.kind.music if translations.kind else 'Music' }}</label>
+                </div>
             </div>
             <div class="days-select">
                 <label>{{ translations.schedule.days }}:</label>

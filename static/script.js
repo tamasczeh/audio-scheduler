@@ -349,6 +349,7 @@ async function addSchedule() {
             },
             body: JSON.stringify({
                 filename: filename,
+                kind: (document.querySelector('input[name="scheduleKind"]:checked') || {}).value || 'bell',
                 schedule: [{
                     days: selectedDays,
                     time: time
@@ -549,9 +550,12 @@ async function loadSchedules() {
                 : appTranslations.current_schedules.not_scheduled || 'Not scheduled';
             
             // Display filename for single files, folder name for playlists
-            const displayName = schedule.schedule_type === 'playlist' 
-                ? (schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (Playlist)' : 'Playlist')
-                : schedule.filename;
+            const kindIcon = schedule.kind === 'music' ? '🎵' : '🔔';
+            const kindTitle = (appTranslations.kind && appTranslations.kind[schedule.kind]) || schedule.kind;
+            const displayName = `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span> ` +
+                (schedule.schedule_type === 'playlist'
+                    ? (schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (Playlist)' : 'Playlist')
+                    : schedule.filename);
             
             const muteButtonTitle = schedule.is_muted 
                 ? (appTranslations.current_schedules.unmute || 'Unmute')
@@ -624,6 +628,14 @@ function openEditModal(id) {
         if (cb) cb.checked = true;
     });
 
+    // Type (bell / music): only for single files, playlists are always music
+    const kindRow = document.getElementById('editKindRow');
+    if (kindRow) {
+        kindRow.style.display = schedule.schedule_type === 'playlist' ? 'none' : '';
+        const radio = document.querySelector(`input[name="editKind"][value="${schedule.kind || 'bell'}"]`);
+        if (radio) radio.checked = true;
+    }
+
     // Show modal
     document.getElementById('editModal').style.display = 'flex';
 }
@@ -648,7 +660,10 @@ async function confirmEdit() {
         const resp = await fetch(`/update_schedule/${id}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ time, days })
+            body: JSON.stringify({
+                time, days,
+                kind: (document.querySelector('input[name="editKind"]:checked') || {}).value
+            })
         });
         const data = await resp.json();
         if (data.success) {
@@ -1142,6 +1157,7 @@ async function loadPlaylistSchedules() {
                 nextEl.textContent = s.next_none || '';
             }
             listEl.textContent = data.active_list ? (s.active_list || '') + ' ' + data.active_list : '';
+            if (window.renderNowPlaying) window.renderNowPlaying(data.now_playing);
         } catch (e) {
             bar.classList.remove('status-loading', 'status-ok', 'status-unknown');
             bar.classList.add('status-bad');
@@ -1153,8 +1169,12 @@ async function loadPlaylistSchedules() {
 
     document.addEventListener('DOMContentLoaded', () => {
         if (!document.getElementById('statusBar')) return;
-        updateStatusBar();
-        setInterval(updateStatusBar, 30000);
+        // Every 30 s; every 2 s while something is playing (for the "Now playing" panel)
+        const tick = async () => {
+            await updateStatusBar();
+            setTimeout(tick, window.nowPlayingActive ? 2000 : 30000);
+        };
+        tick();
     });
     // Let other code refresh it right after a change (e.g. new schedule)
     window.updateStatusBar = updateStatusBar;
@@ -1227,4 +1247,120 @@ async function loadPlaylistSchedules() {
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('input[type="time"]').forEach(enhance);
     });
+})();
+
+// "Now playing" panel: what is playing right now, with volume, mute and stop.
+// These controls only affect the current playback, never the saved schedule.
+(function () {
+    const i18n = () => {
+        const el = document.getElementById('now-playing-i18n');
+        try { return el ? JSON.parse(el.textContent) : {}; } catch (e) { return {}; }
+    };
+    const lastUserChange = { music: 0, bell: 0 };
+    const sendTimers = {};
+
+    function fmtRemaining(sec, t) {
+        if (sec == null) return '';
+        const m = Math.floor(sec / 60), s = sec % 60;
+        return `${t.remaining || 'remaining'} ${m > 0 ? m + ' ' + (t.min || 'min') + ' ' : ''}${s} ${t.sec || 's'}`;
+    }
+
+    async function control(target, action, body) {
+        try {
+            const r = await fetch(`/now_playing/${target}/${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body || {})
+            });
+            const data = await r.json();
+            if (data.now_playing) render(data.now_playing);
+        } catch (e) { console.error('now playing control failed', e); }
+    }
+
+    function setVol(target, value, send) {
+        const v = Math.min(100, Math.max(0, Math.round(Number(value))));
+        if (!Number.isFinite(v)) return;
+        const row = document.getElementById(`np-${target}`);
+        if (!row) return;
+        row.querySelector('.volume-slider').value = v;
+        row.querySelector('.volume-number').value = v;
+        if (send) {
+            lastUserChange[target] = Date.now();
+            clearTimeout(sendTimers[target]);
+            sendTimers[target] = setTimeout(() => control(target, 'volume', { volume: v / 100 }), 150);
+        }
+    }
+
+    function buildRow(target, t) {
+        const row = document.createElement('div');
+        row.className = 'np-row';
+        row.id = `np-${target}`;
+        row.innerHTML = `
+            <span class="np-icon">${target === 'bell' ? '🔔' : '🎵'}</span>
+            <span class="np-text"><strong class="np-label"></strong> <span class="np-info"></span></span>
+            <span class="volume-control">
+                <button type="button" class="vol-step np-minus" aria-label="-1%">−</button>
+                <input type="range" min="0" max="100" step="1" class="volume-slider">
+                <button type="button" class="vol-step np-plus" aria-label="+1%">+</button>
+                <input type="number" min="0" max="100" step="1" class="volume-number">
+                <span class="volume-unit">%</span>
+            </span>
+            <button type="button" class="np-btn np-mute"></button>
+            <button type="button" class="np-btn np-stop">⏹ ${t.stop || 'Stop'}</button>`;
+        const slider = row.querySelector('.volume-slider');
+        const num = row.querySelector('.volume-number');
+        slider.addEventListener('input', () => setVol(target, slider.value, true));
+        num.addEventListener('change', () => setVol(target, num.value, true));
+        row.querySelector('.np-minus').addEventListener('click', () => setVol(target, Number(slider.value) - 1, true));
+        row.querySelector('.np-plus').addEventListener('click', () => setVol(target, Number(slider.value) + 1, true));
+        row.querySelector('.np-mute').addEventListener('click', () => {
+            lastUserChange[target] = Date.now();
+            control(target, 'mute', { muted: row.dataset.muted !== 'true' });
+        });
+        row.querySelector('.np-stop').addEventListener('click', () => {
+            if (confirm(t.confirm_stop || 'Stop?')) control(target, 'stop');
+        });
+        return row;
+    }
+
+    function render(np) {
+        const panel = document.getElementById('nowPlaying');
+        if (!panel) return;
+        const t = i18n();
+        np = np || {};
+        const active = !!(np.music || np.bell);
+        window.nowPlayingActive = active;
+        panel.hidden = !active;
+        if (active && !panel.querySelector('.np-title')) {
+            const title = document.createElement('div');
+            title.className = 'np-title';
+            title.textContent = (t.title || 'Now playing') + ':';
+            panel.prepend(title);
+        }
+        for (const target of ['bell', 'music']) {
+            const item = np[target];
+            let row = document.getElementById(`np-${target}`);
+            if (!item) { if (row) row.remove(); continue; }
+            if (!row) {
+                row = buildRow(target, t);
+                // bell row first: it is the one that matters while it rings
+                if (target === 'bell') panel.insertBefore(row, panel.querySelector('.np-row'));
+                else panel.appendChild(row);
+            }
+            row.querySelector('.np-label').textContent =
+                (target === 'bell' ? (t.bell || 'Bell') : (t.music || 'Music')) + ': ' + item.label;
+            const info = [];
+            if (item.track && item.track !== item.label) info.push(item.track);
+            if (item.paused_for_bell) info.push('⏸ ' + (t.paused || 'paused'));
+            if (item.remaining_seconds != null) info.push(fmtRemaining(item.remaining_seconds, t));
+            row.querySelector('.np-info').textContent = info.length ? '(' + info.join(', ') + ')' : '';
+            row.dataset.muted = item.muted ? 'true' : 'false';
+            row.classList.toggle('np-muted', !!item.muted);
+            row.querySelector('.np-mute').textContent = item.muted ? '🔊 ' + (t.unmute || 'Unmute') : '🔇 ' + (t.mute || 'Mute');
+            // don't fight the user while they are moving the slider
+            const busy = Date.now() - lastUserChange[target] < 1500 || row.contains(document.activeElement);
+            if (!busy) setVol(target, Math.round(item.volume * 100), false);
+        }
+    }
+    window.renderNowPlaying = render;
 })();
