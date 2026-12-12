@@ -1388,7 +1388,7 @@
                             ]
                         },
                         {
-                            "q": "Mik a rendek (Normál, Szünet stb.)?",
+                            "q": "Mik a rendek (Normál, Rövidített stb.)?",
                             "a": [
                                 "Egy rend a csengetések egy teljes készlete. Mindig egy rend aktív (zöld fül), ez szól. Új rendet az „Új lista” gombbal hozhatsz létre, például rövidített órákhoz.",
                                 "Ha a Naptárban beállítod, egyes napokon automatikusan másik rend szólhat (lásd: Naptár)."
@@ -1422,7 +1422,7 @@
                         {
                             "q": "Muszáj használni a naptárat?",
                             "a": [
-                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív rend szerint szól, szünetekben is (ilyenkor a kapcsolóval vagy a „Szünet” renddel lehet csendet tartani)."
+                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív rend szerint szól, szünetekben is (ilyenkor a „Csengők szüneteltetése” kapcsolóval vagy egy üres rend bekapcsolásával lehet csendet tartani)."
                             ]
                         },
                         {
