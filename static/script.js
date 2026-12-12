@@ -4,7 +4,8 @@
     const originalFetch = window.fetch;
     window.fetch = async function (...args) {
         const response = await originalFetch.apply(this, args);
-        if (response.status === 401) {
+        // Not on the login page itself, otherwise it would reload forever
+        if (response.status === 401 && window.location.pathname !== '/login') {
             window.location.href = '/login';
         }
         return response;
@@ -693,11 +694,13 @@ document.addEventListener('DOMContentLoaded', () => {
         startRealtimeClock();
         console.log('Clock started');
         
-        // Load initial data
-        console.log('Loading schedule lists...');
-        loadScheduleLists();
-        console.log('Loading schedules...');
-        loadSchedules();
+        // Load initial data (not on the login page: there is nothing to load yet)
+        if (window.location.pathname !== '/login') {
+            console.log('Loading schedule lists...');
+            loadScheduleLists();
+            console.log('Loading schedules...');
+            loadSchedules();
+        }
         
         // Initialize playlist folder selection
         const folderSelect = document.getElementById('folderSelect');
