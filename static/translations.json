@@ -193,7 +193,8 @@
             "action": "Action",
             "missing": "⚠ missing sound file",
             "missing_folder": "⚠ missing folder",
-            "playlist_word": "playlist"
+            "playlist_word": "playlist",
+            "lesson": "lesson {n}"
         },
         "schedule_lists": {
             "title": "Schedule Lists",
@@ -910,7 +911,8 @@
             "action": "Művelet",
             "missing": "⚠ hiányzó hangfájl",
             "missing_folder": "⚠ hiányzó mappa",
-            "playlist_word": "lejátszási lista"
+            "playlist_word": "lejátszási lista",
+            "lesson": "{n}. óra"
         },
         "schedule_lists": {
             "title": "Csengetési rendek",

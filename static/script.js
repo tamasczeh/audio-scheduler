@@ -582,6 +582,8 @@ async function loadSchedules() {
         console.log('Populating schedules table with', schedules.length, 'items');
         schedulesList.innerHTML = '';
         const weeklyRows = [], onceRows = [], expiredRows = [];
+        const lessons = lessonNumbers(schedules.filter(x => !x.one_off));
+        let prevLesson = null;
         schedules.forEach(schedule => {
             const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
             const dayNames = schedule.days.map(d => appTranslations.days_list[dayKeys[d]]);
@@ -595,10 +597,16 @@ async function loadSchedules() {
             // Display filename for single files, folder name for playlists
             const kindIcon = schedule.kind === 'music' ? '🎵' : '🔔';
             const kindTitle = (appTranslations.kind && appTranslations.kind[schedule.kind]) || schedule.kind;
-            const displayName = `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span>&nbsp;` +
+            const lessonNo = schedule.one_off ? undefined : lessons.get(schedule.id);
+            const lessonTitle = lessonNo !== undefined
+                ? ((appTranslations.current_schedules.lesson || '{n}. lesson').replace('{n}', lessonNo)) : '';
+            const displayName = '<span class="sched-name"><span class="sched-prefix">' + (lessonNo !== undefined
+                    ? `<span class="lesson-badge" title="${escapeHtml(lessonTitle)}">${lessonNo}.</span>`
+                    : (schedule.one_off ? '' : '<span class="lesson-badge none"></span>')) +
+                `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span></span>&nbsp;` +
                 (schedule.schedule_type === 'playlist'
                     ? escapeHtml(schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (' + (appTranslations.current_schedules.playlist_word || 'Playlist') + ')' : 'Playlist')
-                    : escapeHtml(schedule.filename)) +
+                    : escapeHtml(schedule.filename)) + '</span>' +
                 (schedule.label ? `<div class="sched-label">${escapeHtml(schedule.label)}</div>` : '') +
                 (schedule.missing ? `<div class="sched-missing">${escapeHtml((schedule.schedule_type === 'playlist'
                     ? appTranslations.current_schedules.missing_folder : appTranslations.current_schedules.missing) || 'missing')}</div>` : '');
@@ -615,6 +623,11 @@ async function loadSchedules() {
             
             const row = document.createElement('tr');
             row.className = rowClass;
+            if (lessonNo !== undefined) {
+                row.classList.add(lessonNo % 2 ? 'lesson-odd' : 'lesson-even');
+                if (prevLesson !== null && prevLesson !== lessonNo) row.classList.add('lesson-start');
+                prevLesson = lessonNo;
+            }
             row.innerHTML = `
                 <td>${displayName}</td>
                 <td>${schedule.time}</td>
@@ -1794,3 +1807,45 @@ function showFirstMissing(tries = 0) {
 document.addEventListener('DOMContentLoaded', () => {
     if (location.hash === '#missing') showFirstMissing();
 });
+
+
+// Which lesson ("óra") a weekly schedule belongs to, for numbering and
+// colouring the list. Taken from the name ("3. óra – becsengő", written by
+// the schedule builder); for lists without such names it is worked out from
+// the times and file names: every "becsengő" starts a new lesson (counting
+// from 0), "kicsengő" ends it and a "jelző" belongs to the next lesson.
+function lessonNumbers(weekly) {
+    const result = new Map();
+    const fromLabel = s => {
+        const m = /^\s*(\d{1,2})\s*\.\s*(óra|lesson)/i.exec(s.label || '');
+        return m ? parseInt(m[1], 10) : undefined;
+    };
+    const labelled = weekly.filter(s => fromLabel(s) !== undefined);
+    if (labelled.length) {
+        labelled.forEach(s => result.set(s.id, fromLabel(s)));
+        return result;
+    }
+    const role = s => {
+        if (s.kind === 'music' || s.schedule_type === 'playlist') return '';
+        const n = (s.filename || '').normalize('NFC').toLowerCase();
+        if (n.includes('becseng')) return 'in';
+        if (n.includes('kicseng')) return 'out';
+        if (n.includes('jelz')) return 'warn';
+        return '';
+    };
+    // Use the day pattern most of the "becsengő" bells have (e.g. Monday-Friday),
+    // so a Friday-only extra does not shift the numbers of the other days.
+    const key = s => (s.days || []).slice().sort().join(',');
+    const counts = {};
+    weekly.filter(s => role(s) === 'in').forEach(s => counts[key(s)] = (counts[key(s)] || 0) + 1);
+    const main = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    if (main === undefined) return result;
+    let lesson = -1;
+    weekly.filter(s => key(s) === main).sort((a, b) => a.time.localeCompare(b.time)).forEach(s => {
+        const r = role(s);
+        if (r === 'in') { lesson++; result.set(s.id, lesson); }
+        else if (r === 'out' && lesson >= 0) result.set(s.id, lesson);
+        else if (r === 'warn') result.set(s.id, lesson + 1);
+    });
+    return result;
+}

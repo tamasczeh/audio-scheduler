@@ -1841,3 +1841,14 @@ tr.muted td {
 .help-page { width: 100%; }
 .help-page .schedule-section { width: 100%; max-width: 860px; box-sizing: border-box; }
 html { scrollbar-gutter: stable; }
+/* Lessons in the schedule list: number at the start, alternating bands */
+.lesson-badge { display: inline-block; min-width: 1.9rem; margin-right: 0.35rem; padding: 0.05rem 0.3rem;
+    border-radius: 4px; background: #2e7d32; color: #fff; font-weight: 700; font-size: 0.85rem; text-align: center; }
+.lesson-badge.none { background: transparent; }
+.schedules-table tr.lesson-even td { background: #ffffff; }
+.schedules-table tr.lesson-odd td { background: #eef5ee; }
+.schedules-table tr.lesson-start td { border-top: 2px solid #b7cdb8; }
+.schedules-table tr.missing td { background: #fff5f5; }
+.sched-name { white-space: nowrap; }
+.sched-name { white-space: normal; }
+.sched-prefix { white-space: nowrap; }
