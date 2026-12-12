@@ -1738,3 +1738,19 @@ tr.muted td {
 .entry-modal .switch-opt { display: flex; align-items: center; gap: 0.5rem; margin: 0.35rem 0; font-weight: normal; }
 .entry-modal .switch-opt input[type="radio"] { width: auto; margin: 0; }
 .entry-modal .form-row { margin-bottom: 0.25rem; margin-top: 0.5rem; }
+
+/* ---------------- Schedule builder ---------------- */
+.builder-page h3 { margin: 1.2rem 0 0.5rem; }
+.b-num { width: 4.5rem; padding: 0.3rem 0.4rem; }
+.b-option { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.5rem 0; }
+.b-option .checkbox-label { min-width: 20rem; }
+.builder-table td { padding: 0.45rem 1rem; }
+.builder-table td:last-child { display: table-cell; }
+.builder-table .b-bells { color: #555; font-size: 0.9rem; }
+.builder-table tr.b-break td { background: #fff; color: #777; font-size: 0.9rem; padding: 0.25rem 1rem 0.25rem 2.5rem; font-weight: normal; }
+.builder-table tr.b-break.changed td { color: #e65100; font-weight: 600; }
+.b-warning { color: #b71c1c; background: #ffebee; padding: 0.4rem 0.7rem; border-radius: 6px; margin: 0.3rem 0; }
+.builder-actions { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+.schedule-lists-header .builder-link { text-decoration: none; }
+.b-option select.entry-select { width: auto; min-width: 14rem; flex: 0 1 auto; }
+.b-option .b-num { flex: 0 0 auto; }

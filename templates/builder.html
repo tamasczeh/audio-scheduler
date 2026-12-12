@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% set b = translations.builder if translations.builder else {} %}
+{% set dl = translations.schedule.days_list %}
+
+{% block content %}
+<div class="container builder-page">
+    <div class="schedule-section">
+        <h2>{{ b.title }}</h2>
+        <p class="kind-help">{{ b.intro }}</p>
+
+        <h3>{{ b.lessons }}</h3>
+        <div class="form-row" id="bParams">
+            <div class="form-group">
+                <label for="bFirst">{{ b.first }}</label>
+                <select id="bFirst" class="entry-select"><option value="0">0.</option><option value="1" selected>1.</option></select>
+            </div>
+            <div class="form-group">
+                <label for="bStart">{{ b.start }}</label>
+                <input type="time" id="bStart" value="08:00">
+            </div>
+            <div class="form-group">
+                <label for="bLast">{{ b.last }}</label>
+                <select id="bLast" class="entry-select">
+                    {% for n in range(1, 13) %}<option value="{{ n }}" {% if n == 7 %}selected{% endif %}>{{ n }}.</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="bLen">{{ b.len }}</label>
+                <span><input type="number" id="bLen" class="b-num" min="5" max="120" value="45"> {{ b.minutes }}</span>
+            </div>
+            <div class="form-group">
+                <label for="bBrk">{{ b.brk }}</label>
+                <span><input type="number" id="bBrk" class="b-num" min="0" max="120" value="10"> {{ b.minutes }}</span>
+            </div>
+        </div>
+
+        <h3>{{ b.sounds }}</h3>
+        <div class="form-row" id="bSounds">
+            <div class="form-group">
+                <label for="bIn">🔔 {{ b.bell_in }}</label>
+                <select id="bIn" class="entry-select b-file"></select>
+            </div>
+            <div class="form-group">
+                <label for="bOut">🔔 {{ b.bell_out }}</label>
+                <select id="bOut" class="entry-select b-file"></select>
+            </div>
+        </div>
+        <div class="b-option">
+            <label class="checkbox-label"><input type="checkbox" id="bWarnOn"> {{ b.warn }}</label>
+            <select id="bWarnFile" class="entry-select b-file"></select>
+            <input type="number" id="bWarnMin" class="b-num" min="1" max="30" value="3"> {{ b.warn_before }}
+        </div>
+        <div class="b-option">
+            <label class="checkbox-label"><input type="checkbox" id="bPreOn"> {{ b.pre }}</label>
+            <select id="bPreFile" class="entry-select b-file"></select>
+            <input type="number" id="bPreMin" class="b-num" min="1" max="30" value="1"> {{ b.pre_before }}
+        </div>
+    </div>
+
+    <div class="schedule-section">
+        <h2>{{ b.preview }}</h2>
+        <div id="bWarnings"></div>
+        <table class="schedules-table builder-table">
+            <tbody id="bPreview"></tbody>
+        </table>
+    </div>
+
+    <div class="schedule-section">
+        <h2>{{ b.save_title }}</h2>
+        <div class="form-group">
+            <label>{{ b.days }}</label>
+            <div class="days-selector" id="bDays">
+                {% for key in ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %}
+                <label class="day-checkbox"><input type="checkbox" value="{{ loop.index0 }}" {% if loop.index0 < 5 %}checked{% endif %}> {{ dl[key] }}</label>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="bTarget">{{ b.target }}</label>
+                <select id="bTarget" class="entry-select">
+                    <option value="new" selected>{{ b.new_list }} …</option>
+                    {% for l in lists %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group" id="bNewNameRow" hidden>
+                <label for="bNewName">{{ b.new_list }}</label>
+                <input type="text" id="bNewName" maxlength="100" placeholder="{{ b.new_list_ph }}">
+            </div>
+        </div>
+        <label class="checkbox-label" id="bReplaceRow"><input type="checkbox" id="bReplace" checked> {{ b.replace }}</label>
+        <div class="builder-actions">
+            <button type="button" class="btn-primary" id="bSave"></button>
+            <a href="/" class="btn cal-small">{{ b.to_dashboard }}</a>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="builder-data">
+    {{ {'files': audio_files, 'lists': lists, 'saved': saved}|tojson|safe }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/builder.js"></script>
+{% endblock %}

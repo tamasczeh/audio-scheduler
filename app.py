@@ -20,7 +20,7 @@ import pygame
 import os
 from datetime import datetime, timedelta
 import json
-from models import db, Schedule, ScheduleList, SchoolYear, CalendarEntry
+from models import db, Schedule, ScheduleList, SchoolYear, CalendarEntry, AppSetting
 import school_calendar as cal
 from auth import login_required, init_credentials, check_credentials, set_credentials
 
@@ -1366,6 +1366,128 @@ def get_status():
         'now_playing': audio_engine.now_playing(),
         'switches': {name: switch_state(name) for name in SWITCH_NAMES},
     })
+
+# ------------------------------------------------------------ schedule builder
+def list_uploaded_files():
+    folder = app.config['UPLOAD_FOLDER']
+    if not os.path.exists(folder):
+        return []
+    return sorted(f for f in os.listdir(folder)
+                  if os.path.isfile(os.path.join(folder, f)) and f != '.gitkeep')
+
+
+def backup_database(reason):
+    """Copy the database to instance/backups/ before a big change.
+    Keeps the newest 30 copies. Returns the file name or None."""
+    import shutil
+    src = APP_ROOT.joinpath('instance', 'schedules.db')
+    if not src.exists():
+        return None
+    folder = APP_ROOT.joinpath('instance', 'backups')
+    folder.mkdir(exist_ok=True)
+    name = f"schedules-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{reason}.db"
+    n = 2
+    while folder.joinpath(name).exists():
+        name = f"schedules-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{reason}-{n}.db"
+        n += 1
+    try:
+        db.session.commit()
+        shutil.copy2(src, folder.joinpath(name))
+    except Exception as e:
+        logger.error(f"Database backup failed: {e}")
+        return None
+    old = sorted(folder.glob('schedules-*.db'))[:-30]
+    for f in old:
+        f.unlink(missing_ok=True)
+    logger.info(f"💾 Database backup: {name}")
+    return name
+
+
+@app.route('/builder')
+@login_required
+def builder_page():
+    current_lang = session.get('lang', 'en')
+    translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
+    lists = ScheduleList.query.order_by(ScheduleList.id).all()
+    saved = {}
+    for l in lists:
+        row = db.session.get(AppSetting, f'builder_{l.id}')
+        if row and row.value:
+            try:
+                saved[l.id] = json.loads(row.value)
+            except ValueError:
+                pass
+    js_translations = json.dumps({
+        'builder': translations.get('builder', {}),
+        'days_list': translations.get('schedule', {}).get('days_list', {}),
+    })
+    return render_template('builder.html', translations=translations, current_lang=current_lang,
+                           js_translations=js_translations, audio_files=list_uploaded_files(),
+                           lists=[{'id': l.id, 'name': l.name, 'is_active': l.is_active} for l in lists],
+                           saved=saved)
+
+
+@app.route('/builder/apply', methods=['POST'])
+@login_required
+def builder_apply():
+    """Save the bells worked out by the schedule builder into a list.
+
+    events: [{time: 'HH:MM', filename: '...'}]; replace: delete the list's
+    bells first (music and playlists stay); new_list: name of a new list.
+    """
+    data = request.get_json(silent=True) or {}
+    events = data.get('events')
+    days = data.get('days')
+    if not isinstance(events, list) or not events or len(events) > 200:
+        return jsonify({'success': False, 'error': 'Nothing to save'}), 400
+    if not is_valid_days(days):
+        return jsonify({'success': False, 'error': 'Invalid days'}), 400
+    files = set(list_uploaded_files())
+    clean = []
+    for ev in events:
+        t, f = (ev or {}).get('time'), (ev or {}).get('filename')
+        if not is_valid_time(t or ''):
+            return jsonify({'success': False, 'error': f'Invalid time: {t}'}), 400
+        if f not in files:
+            return jsonify({'success': False, 'error': f'Audio file not found: {f}'}), 400
+        clean.append((t, f))
+
+    new_name = str(data.get('new_list') or '').strip()[:100]
+    if new_name:
+        target = ScheduleList(name=new_name, is_active=False)
+        db.session.add(target)
+        db.session.commit()
+    else:
+        target = db.session.get(ScheduleList, data.get('list_id')) if isinstance(data.get('list_id'), int) else None
+        if not target:
+            return jsonify({'success': False, 'error': 'Choose a schedule'}), 400
+
+    backup = backup_database('builder')
+    removed = 0
+    if data.get('replace') and not new_name:
+        for s in Schedule.query.filter_by(schedule_list_id=target.id).all():
+            if s.schedule_type != 'playlist' and s.effective_kind == 'bell' and not s.run_date:
+                db.session.delete(s)
+                removed += 1
+    for t, f in clean:
+        db.session.add(Schedule(
+            schedule_list_id=target.id, filename=f, time=t, kind='bell',
+            monday=0 in days, tuesday=1 in days, wednesday=2 in days, thursday=3 in days,
+            friday=4 in days, saturday=5 in days, sunday=6 in days))
+    # remember the settings, so the list can be rebuilt later (e.g. a new start time)
+    settings = data.get('settings')
+    if isinstance(settings, dict):
+        key = f'builder_{target.id}'
+        row = db.session.get(AppSetting, key) or AppSetting(key=key)
+        text = json.dumps(settings)
+        row.value = text if len(text) <= 4000 else None
+        db.session.add(row)
+    db.session.commit()
+    logger.info(f"🛠  Schedule builder: {len(clean)} bells saved to '{target.name}', "
+                f"{removed} old bells removed (by {session.get('username')})")
+    return jsonify({'success': True, 'list_id': target.id, 'added': len(clean),
+                    'removed': removed, 'backup': backup})
+
 
 # ------------------------------------------------------------ school calendar
 @app.route('/calendar')
