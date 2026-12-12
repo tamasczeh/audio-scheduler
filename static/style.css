@@ -1837,3 +1837,7 @@ tr.muted td {
 .help-answer { padding: 0 0.4rem 0.8rem 1.6rem; color: #333; line-height: 1.5; }
 .help-answer p { margin: 0.35rem 0; }
 .help-answer p.help-bullet { margin: 0.15rem 0 0.15rem 0.6rem; }
+/* Help: fixed width, so opening a question does not change it */
+.help-page { width: 100%; }
+.help-page .schedule-section { width: 100%; max-width: 860px; box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
