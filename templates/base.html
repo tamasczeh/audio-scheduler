@@ -44,6 +44,20 @@
             </nav>
         </div>
     </header>
+
+    {% if session.get('logged_in') and request.endpoint != 'login' %}
+    <div id="statusBar" class="status-bar status-loading" role="status" aria-live="polite">
+        <div class="status-item status-audio">
+            <span class="status-dot"></span>
+            <span id="statusAudioText">…</span>
+        </div>
+        <div class="status-item" id="statusNext"></div>
+        <div class="status-item" id="statusList"></div>
+    </div>
+    <script type="application/json" id="status-i18n">
+        {{ (translations.status if translations and translations.status else {})|tojson|safe }}
+    </script>
+    {% endif %}
     
     {% block content %}{% endblock %}
 

@@ -177,6 +177,26 @@
                 "title": "Settings & Login",
                 "body": "Change username and password in Settings. Language can be switched from the header."
             }
+        },
+        "status": {
+            "audio_ok": "Sound OK",
+            "audio_no_device": "NO SOUND OUTPUT – bells will be silent!",
+            "audio_error": "Sound error – bells will be silent!",
+            "audio_unknown": "Sound output cannot be checked",
+            "output": "Output",
+            "next": "Next:",
+            "next_none": "No bell scheduled",
+            "active_list": "Active schedule:",
+            "unreachable": "Status unavailable – is the server running?",
+            "weekdays": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+                "Sunday"
+            ]
         }
     },
     "hu": {
@@ -357,6 +377,26 @@
                 "title": "Beállítások és bejelentkezés",
                 "body": "A Beállítások menüben módosítható a felhasználónév és a jelszó. A nyelv a fejlécből váltható."
             }
+        },
+        "status": {
+            "audio_ok": "Hang rendben",
+            "audio_no_device": "NINCS HANGKIMENET – a csengetés nem fog szólni!",
+            "audio_error": "Hanghiba – a csengetés nem fog szólni!",
+            "audio_unknown": "A hangkimenet nem ellenőrizhető",
+            "output": "Kimenet",
+            "next": "Következő:",
+            "next_none": "Nincs beütemezett csengetés",
+            "active_list": "Aktív rend:",
+            "unreachable": "Az állapot nem érhető el – fut a szerver?",
+            "weekdays": [
+                "hétfő",
+                "kedd",
+                "szerda",
+                "csütörtök",
+                "péntek",
+                "szombat",
+                "vasárnap"
+            ]
         }
     },
     "de": {

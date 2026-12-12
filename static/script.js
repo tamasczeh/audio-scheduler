@@ -492,6 +492,8 @@ async function updateVolume(id, value) {
 
 // Load current schedules
 async function loadSchedules() {
+    // Keep the status bar's "next bell" in step with the list
+    if (window.updateStatusBar) window.updateStatusBar();
     console.log('Loading schedules...');
     try {
         const response = await fetch('/get_schedules');
@@ -1055,4 +1057,60 @@ async function loadPlaylistSchedules() {
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('input[type="password"]').forEach(addToggle);
     });
+})();
+
+// Status bar: sound output, next bell, active schedule list.
+// Refreshes every 30 seconds.
+(function () {
+    function t() {
+        const el = document.getElementById('status-i18n');
+        try { return el ? JSON.parse(el.textContent) : {}; } catch (e) { return {}; }
+    }
+
+    async function updateStatusBar() {
+        const bar = document.getElementById('statusBar');
+        if (!bar) return;
+        const s = t();
+        const audioText = document.getElementById('statusAudioText');
+        const nextEl = document.getElementById('statusNext');
+        const listEl = document.getElementById('statusList');
+        try {
+            const response = await fetch('/status', { headers: { 'Accept': 'application/json' } });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+
+            const state = (data.audio && data.audio.state) || 'unknown';
+            bar.classList.remove('status-loading', 'status-ok', 'status-bad', 'status-unknown');
+            bar.classList.add(state === 'ok' ? 'status-ok' : (state === 'unknown' ? 'status-unknown' : 'status-bad'));
+            const texts = { ok: s.audio_ok, no_device: s.audio_no_device, error: s.audio_error, unknown: s.audio_unknown };
+            audioText.textContent = texts[state] || state;
+            const device = data.audio && data.audio.device;
+            audioText.title = device ? (s.output || 'Output') + ': ' + device : '';
+            if (state === 'ok' && device) {
+                audioText.textContent += ' (' + device + ')';
+            }
+
+            if (data.next) {
+                const day = data.next.today ? '' : ((s.weekdays || [])[data.next.weekday] || data.next.date) + ' ';
+                nextEl.textContent = (s.next || 'Next:') + ' ' + day + data.next.time + ' – ' + data.next.label;
+            } else {
+                nextEl.textContent = s.next_none || '';
+            }
+            listEl.textContent = data.active_list ? (s.active_list || '') + ' ' + data.active_list : '';
+        } catch (e) {
+            bar.classList.remove('status-loading', 'status-ok', 'status-unknown');
+            bar.classList.add('status-bad');
+            audioText.textContent = s.unreachable || 'Status unavailable';
+            nextEl.textContent = '';
+            listEl.textContent = '';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!document.getElementById('statusBar')) return;
+        updateStatusBar();
+        setInterval(updateStatusBar, 30000);
+    });
+    // Let other code refresh it right after a change (e.g. new schedule)
+    window.updateStatusBar = updateStatusBar;
 })();

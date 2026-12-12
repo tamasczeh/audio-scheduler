@@ -290,18 +290,112 @@ if not app.debug:
     # Only log warnings and errors from werkzeug in production
     logging.getLogger('werkzeug').setLevel(logging.WARNING)
 
-# Initialize pygame mixer - handle gracefully if no audio device available
-try:
+# ---------------------------------------------------------------------------
+# Audio connection
+#
+# The mixer connects to the sound server (PipeWire/PulseAudio) once. If the
+# sound server restarts (e.g. during an Ubuntu update), that connection is
+# silently lost: playback "succeeds" but nothing is heard. Therefore we
+# reconnect before every new playback, as long as nothing is playing.
+# ---------------------------------------------------------------------------
+_mixer_lock = threading.RLock()
+
+def _init_mixer():
+    """(Re)connect pygame's mixer to the sound server. Returns True on success."""
+    global audio_available
     # Force SDL to use PulseAudio (which works with PipeWire too)
     # This ensures audio goes to the default audio device, not HDMI
     os.environ['SDL_AUDIODRIVER'] = 'pulseaudio'
-    
-    pygame.mixer.init()
-    audio_available = True
+    with _mixer_lock:
+        try:
+            if pygame.mixer.get_init():
+                pygame.mixer.quit()
+            pygame.mixer.init()
+            audio_available = True
+            return True
+        except Exception as e:
+            audio_available = False
+            audio_logger.warning(f"Audio system not available: {str(e)}")
+            return False
+
+def ensure_audio_ready():
+    """Make sure a fresh connection to the sound server exists before playing.
+
+    If something is playing right now, the current connection is kept so the
+    playback is not cut off.
+    """
+    with _mixer_lock:
+        try:
+            if pygame.mixer.get_init() and pygame.mixer.music.get_busy():
+                return True
+        except Exception:
+            pass
+        ok = _init_mixer()
+        if ok:
+            audio_logger.debug("Audio connection refreshed before playback")
+        return ok
+
+if _init_mixer():
     audio_logger.info("Audio system initialized successfully")
-except Exception as e:
-    audio_available = False
-    audio_logger.warning(f"Audio system not available: {str(e)}")
+
+# ---------------------------------------------------------------------------
+# Audio output check
+#
+# After a reboot without a desktop login, or with a wrong default output, the
+# sound server may only offer a "Dummy Output": playback runs but is silent.
+# We ask WirePlumber which output is the default.
+# ---------------------------------------------------------------------------
+_audio_status_cache = {'time': 0.0, 'value': None}
+
+def get_audio_output_status():
+    """Return {'state': 'ok'|'no_device'|'error'|'unknown', 'device': str}."""
+    now = time.time()
+    if _audio_status_cache['value'] and now - _audio_status_cache['time'] < 5:
+        return _audio_status_cache['value']
+    import subprocess
+    status = {'state': 'unknown', 'device': ''}
+    try:
+        out = subprocess.run(['wpctl', 'inspect', '@DEFAULT_AUDIO_SINK@'],
+                             capture_output=True, text=True, timeout=3)
+        props = {}
+        for line in out.stdout.splitlines():
+            line = line.strip().lstrip('*').strip()
+            if ' = ' in line:
+                k, v = line.split(' = ', 1)
+                props[k.strip()] = v.strip().strip('"')
+        name = props.get('node.name', '')
+        if out.returncode != 0 or not name or name == 'auto_null':
+            status = {'state': 'no_device', 'device': props.get('node.description', '')}
+        else:
+            status = {'state': 'ok', 'device': props.get('node.description', name)}
+    except FileNotFoundError:
+        status = {'state': 'unknown', 'device': ''}  # wpctl not installed
+    except Exception as e:
+        status = {'state': 'unknown', 'device': str(e)}
+    if not audio_available and status['state'] == 'ok':
+        status = {'state': 'error', 'device': status['device']}
+    _audio_status_cache.update(time=now, value=status)
+    return status
+
+def _audio_watch_loop():
+    """Write a log line whenever the audio output becomes unusable or recovers."""
+    last = None
+    while True:
+        try:
+            state = get_audio_output_status()
+            if last is None or state['state'] != last:
+                if state['state'] == 'ok':
+                    audio_logger.info(f"Audio output OK: {state['device']}")
+                elif state['state'] == 'unknown':
+                    audio_logger.info("Audio output cannot be checked (wpctl unavailable)")
+                else:
+                    audio_logger.warning(
+                        f"NO USABLE AUDIO OUTPUT ({state['state']}): scheduled bells will be silent! "
+                        f"Device: {state['device'] or '-'}")
+                last = state['state']
+        except Exception as e:
+            audio_logger.error(f"Audio watch error: {e}")
+        time.sleep(60)
 
 # Initialize database
 db.init_app(app)
@@ -330,6 +424,9 @@ if should_init_scheduler:
     scheduler = SimpleScheduler(app, db, Schedule)
     scheduler.start()
     logger.info("✅ Simple polling scheduler initialized and started")
+
+    # Watch the audio output and log when it becomes unusable / recovers
+    threading.Thread(target=_audio_watch_loop, daemon=True, name="AudioWatch").start()
     
     # Register cleanup handlers to ensure scheduler shuts down properly
     def cleanup_scheduler():
@@ -401,13 +498,17 @@ def reload_all_schedules():
 
 def play_audio(file_path, volume=1.0):
     try:
-        if not audio_available:
+        if not ensure_audio_ready():
             audio_logger.warning(f"Audio playback skipped (no audio device): {file_path}")
             return
-        pygame.mixer.music.load(file_path)
-        pygame.mixer.music.set_volume(volume)
-        pygame.mixer.music.play()
-        audio_logger.info(f"Playing audio: {file_path} at volume {volume}")
+        with _mixer_lock:
+            pygame.mixer.music.load(file_path)
+            pygame.mixer.music.set_volume(volume)
+            pygame.mixer.music.play()
+        output = get_audio_output_status()
+        audio_logger.info(f"Playing audio: {file_path} at volume {volume} (output: {output['device'] or output['state']})")
+        if output['state'] in ('no_device', 'error'):
+            audio_logger.warning(f"Played {file_path} but there is NO USABLE AUDIO OUTPUT - nothing was heard!")
     except Exception as e:
         audio_logger.error(f"Error playing audio: {str(e)}")
 
@@ -470,10 +571,12 @@ def play_playlist(schedule_id):
 def _run_playlist(audio_files, duration_minutes, track_interval_seconds, max_tracks, shuffle_mode, volume=1.0):
     """Run the playlist in a separate thread"""
     
-    if not audio_available:
+    if not ensure_audio_ready():
         playlist_logger.warning("Audio playback skipped (no audio device)")
         return
-    
+    if get_audio_output_status()['state'] in ('no_device', 'error'):
+        playlist_logger.warning("Playlist starting but there is NO USABLE AUDIO OUTPUT - nothing will be heard!")
+
     start_time = time.time()
     # Handle None duration by setting a default of 60 minutes
     if duration_minutes is None:
@@ -507,9 +610,13 @@ def _run_playlist(audio_files, duration_minutes, track_interval_seconds, max_tra
         
         try:
             playlist_logger.info(f"Playing playlist track: {audio_file.name} at volume {volume}{' (LAST TRACK - will fade out)' if is_last_track else ''}")
-            pygame.mixer.music.load(str(audio_file))
-            pygame.mixer.music.set_volume(volume)
-            pygame.mixer.music.play()
+            # Fresh sound server connection for every track (keeps working
+            # even if the sound server restarted during a long playlist)
+            ensure_audio_ready()
+            with _mixer_lock:
+                pygame.mixer.music.load(str(audio_file))
+                pygame.mixer.music.set_volume(volume)
+                pygame.mixer.music.play()
             
             # Wait for the track to finish playing completely
             track_start = time.time()
@@ -1194,6 +1301,44 @@ def get_schedules():
     # Get schedules ordered by time ascending
     schedules = Schedule.query.filter_by(schedule_list_id=active_list.id).order_by(Schedule.time.asc()).all()
     return jsonify([schedule.to_dict() for schedule in schedules])
+
+@app.route('/status', methods=['GET'])
+@login_required
+def get_status():
+    """Data for the status bar: audio output, next bell, active list."""
+    active_list = ScheduleList.query.filter_by(is_active=True).first()
+    next_item = None
+    if active_list:
+        schedules = Schedule.query.filter_by(schedule_list_id=active_list.id, is_muted=False).all()
+        best = None
+        for s in schedules:
+            try:
+                run = s.next_run_time()
+            except Exception:
+                continue  # a broken entry must not break the status bar
+            if run and (best is None or run < best[0]):
+                best = (run, s)
+        if best:
+            run_at = datetime.fromisoformat(best[0])
+            s = best[1]
+            if s.schedule_type == 'playlist':
+                label = os.path.basename(s.folder_path or '')
+            else:
+                label = os.path.splitext(s.filename or '')[0]
+            next_item = {
+                'time': run_at.strftime('%H:%M'),
+                'date': run_at.strftime('%Y-%m-%d'),
+                'today': run_at.date() == datetime.now().date(),
+                'weekday': run_at.weekday(),
+                'label': label,
+                'type': s.schedule_type or 'single_file',
+            }
+    return jsonify({
+        'audio': get_audio_output_status(),
+        'next': next_item,
+        'active_list': active_list.name if active_list else None,
+        'server_time': datetime.now().strftime('%H:%M'),
+    })
 
 @app.route('/get_playlist_folders', methods=['GET'])
 @login_required
