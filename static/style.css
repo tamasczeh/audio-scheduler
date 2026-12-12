@@ -1763,3 +1763,8 @@ tr.muted td {
 .year-form .date-input { padding: 0.3rem 0.6rem; font-size: 1rem; }
 .year-form #addYearBtn { padding: 0 1.2rem; }
 .year-form .year-actions { gap: 0.5rem; }
+.b-option { flex-wrap: nowrap; }
+.b-option .checkbox-label { min-width: 0; flex: 0 0 18rem; white-space: nowrap; }
+.b-option select.entry-select { width: 16rem; min-width: 0; flex: 0 0 16rem; }
+.b-min { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+@media (max-width: 900px) { .b-option { flex-wrap: wrap; } }

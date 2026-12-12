@@ -48,12 +48,12 @@
         <div class="b-option">
             <label class="checkbox-label"><input type="checkbox" id="bWarnOn"> {{ b.warn }}</label>
             <select id="bWarnFile" class="entry-select b-file"></select>
-            <input type="number" id="bWarnMin" class="b-num" min="1" max="30" value="3"> {{ b.warn_before }}
+            <span class="b-min"><input type="number" id="bWarnMin" class="b-num" min="1" max="30" value="3"> {{ b.warn_before }}</span>
         </div>
         <div class="b-option">
             <label class="checkbox-label"><input type="checkbox" id="bPreOn"> {{ b.pre }}</label>
             <select id="bPreFile" class="entry-select b-file"></select>
-            <input type="number" id="bPreMin" class="b-num" min="1" max="30" value="1"> {{ b.pre_before }}
+            <span class="b-min"><input type="number" id="bPreMin" class="b-num" min="1" max="30" value="1"> {{ b.pre_before }}</span>
         </div>
     </div>
 
