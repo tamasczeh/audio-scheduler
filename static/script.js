@@ -1236,7 +1236,13 @@ async function loadPlaylistSchedules() {
             if (data.missing_files) {
                 const a = document.createElement('a');
                 a.className = 'missing-warning';
-                a.href = '/';
+                a.href = '/#missing';
+                a.title = s.missing_hint || '';
+                a.addEventListener('click', ev => {
+                    if (location.pathname !== '/') return;      // other page: go to the list
+                    ev.preventDefault();
+                    showFirstMissing();
+                });
                 a.textContent = (s.missing || '{n}').replace('{n}', data.missing_files);
                 listEl.appendChild(a);
             }
@@ -1766,4 +1772,25 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('change', () => {
         name.textContent = input.files && input.files[0] ? input.files[0].name : empty;
     });
+});
+
+// Scroll to the first schedule whose sound file is missing and flash it
+function showFirstMissing(tries = 0) {
+    const rows = [...document.querySelectorAll('tr.missing')];
+    const row = rows.find(r => r.offsetParent !== null) || rows[0];
+    if (!row) {
+        if (tries < 20) setTimeout(() => showFirstMissing(tries + 1), 150);   // list still loading
+        return;
+    }
+    const tab = row.closest('.tab-content');
+    if (tab && !tab.classList.contains('active') && typeof showTab === 'function') {
+        showTab(tab.id.replace('Tab', ''));
+    }
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelectorAll('tr.missing').forEach(r => {
+        r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+    });
+}
+document.addEventListener('DOMContentLoaded', () => {
+    if (location.hash === '#missing') showFirstMissing();
 });

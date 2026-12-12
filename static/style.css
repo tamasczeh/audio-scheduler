@@ -1791,3 +1791,5 @@ tr.muted td {
 .missing-warning { color: #fff; background: #c62828; padding: 0.15rem 0.6rem; border-radius: 4px; font-weight: 700; text-decoration: none; }
 .full-backup-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 0.6rem 0; }
 .full-backup-actions .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
+@keyframes missingFlash { 0%, 60% { background: #ffcdd2; } 100% { background: #fff5f5; } }
+.schedules-table tr.missing.flash td { animation: missingFlash 2.5s ease-out; }

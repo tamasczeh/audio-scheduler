@@ -172,8 +172,8 @@
             "unmute": "Unmute",
             "volume": "Volume",
             "action": "Action",
-            "missing": "⚠ sound file missing – will not play",
-            "missing_folder": "⚠ folder missing – will not play",
+            "missing": "⚠ missing sound file",
+            "missing_folder": "⚠ missing folder",
             "playlist_word": "playlist"
         },
         "schedule_lists": {
@@ -280,7 +280,8 @@
                 "Saturday",
                 "Sunday"
             ],
-            "missing": "⚠ {n} missing sound files"
+            "missing": "⚠ {n} missing sound files",
+            "missing_hint": "Click to show the schedules with a missing sound file in the list"
         },
         "kind": {
             "label": "Type",
@@ -647,8 +648,8 @@
             "unmute": "Némítás feloldása",
             "volume": "Hangerő",
             "action": "Művelet",
-            "missing": "⚠ hiányzik a hangfájl – nem fog szólni",
-            "missing_folder": "⚠ hiányzik a mappa – nem fog szólni",
+            "missing": "⚠ hiányzó hangfájl",
+            "missing_folder": "⚠ hiányzó mappa",
             "playlist_word": "lejátszási lista"
         },
         "schedule_lists": {
@@ -755,7 +756,8 @@
                 "szombat",
                 "vasárnap"
             ],
-            "missing": "⚠ {n} hiányzó hangfájl"
+            "missing": "⚠ {n} hiányzó hangfájl",
+            "missing_hint": "Kattints: megmutatja a listában a hiányzó hangfájlú csengetéseket"
         },
         "kind": {
             "label": "Típus",
