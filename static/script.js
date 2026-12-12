@@ -1233,7 +1233,7 @@ async function loadPlaylistSchedules() {
                 nextEl.textContent = s.next_none || '';
             }
             renderToday(listEl, data, s);
-            if (data.missing_files) {
+            if (data.missing_files && window.userRole === 'admin') {
                 const a = document.createElement('a');
                 a.className = 'missing-warning';
                 a.href = '/#missing';
@@ -1303,7 +1303,7 @@ async function loadPlaylistSchedules() {
             add('span', '', listText + (extra ? ` (${extra})` : ''));
             if (today.overridden) playAnywayButton(s.undo || 'Undo', false, s);
         }
-        if (data.year_warning) {
+        if (data.year_warning && window.userRole === 'admin') {
             const a = add('a', 'year-warning', data.year_warning === 'none' ? s.warn_none : s.warn_ending);
             a.href = '/calendar';
         }

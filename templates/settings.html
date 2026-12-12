@@ -52,6 +52,25 @@
             <div id="settingsSuccess" class="message success" style="display: none;"></div>
         </form>
         
+        {% if is_admin %}
+        <!-- Users -->
+        <div class="export-section">
+            <h3 class="export-title"><i class="fas fa-users"></i> {{ translations.settings.users.title }}</h3>
+            <p class="kind-help">{{ translations.settings.users.help }}</p>
+            <table class="users-table"><tbody id="userList"></tbody></table>
+            <div class="user-add">
+                <input type="text" id="newUserName" placeholder="{{ translations.settings.username_ph }}" autocomplete="off">
+                <input type="password" id="newUserPass" placeholder="{{ translations.settings.users.password_ph }}" autocomplete="new-password">
+                <select id="newUserRole">
+                    <option value="operator">{{ translations.settings.users.roles.operator }}</option>
+                    <option value="admin">{{ translations.settings.users.roles.admin }}</option>
+                </select>
+                <button type="button" class="btn cal-small cal-new" id="addUserBtn">{{ translations.settings.users.add }}</button>
+            </div>
+            <div id="userMsg" class="message" style="display:none"></div>
+        </div>
+        <script type="application/json" id="users-i18n">{{ translations.settings.users|tojson|safe }}</script>
+
         <!-- General -->
         <div class="export-section">
             <h3 class="export-title"><i class="fas fa-globe"></i> {{ translations.settings.general }}</h3>
@@ -159,10 +178,12 @@
                 {{ translations.settings.network.note }}
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 
 <script>
+    {% if is_admin %}
     // ---- default language and backups ----
     (function () {
         const B = JSON.parse(document.getElementById('backups-i18n').textContent);
@@ -251,6 +272,79 @@
         });
     })();
 
+    {% endif %}
+    {% if is_admin %}
+    // ---- users ----
+    (function () {
+        const U = JSON.parse(document.getElementById('users-i18n').textContent);
+        const msg = (text, ok) => {
+            const box = document.getElementById('userMsg');
+            box.textContent = text; box.className = 'message ' + (ok ? 'success' : 'error');
+            box.style.display = text ? 'block' : 'none';
+        };
+        async function call(url, method, body) {
+            const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' },
+                                         body: body ? JSON.stringify(body) : undefined });
+            const j = await r.json();
+            if (!j.success) msg(trMsg(j.error || 'Error'), false);
+            return j.success;
+        }
+        async function load() {
+            const j = await (await fetch('/users', { headers: { 'Accept': 'application/json' } })).json();
+            const body = document.getElementById('userList');
+            body.innerHTML = '';
+            j.users.forEach(u => {
+                const tr = document.createElement('tr');
+                const name = document.createElement('td');
+                name.textContent = u.username + (u.id === j.me ? ' ' + U.you : '');
+                const roleTd = document.createElement('td');
+                const sel = document.createElement('select');
+                ['admin', 'operator'].forEach(r => {
+                    const o = document.createElement('option');
+                    o.value = r; o.textContent = U.roles[r]; o.selected = u.role === r;
+                    sel.appendChild(o);
+                });
+                sel.addEventListener('change', async () => {
+                    if (await call(`/users/${u.id}`, 'POST', { role: sel.value })) msg(U.saved, true);
+                    load();
+                });
+                roleTd.appendChild(sel);
+                const act = document.createElement('td');
+                act.className = 'actions';
+                const pw = document.createElement('button');
+                pw.type = 'button'; pw.className = 'btn cal-small'; pw.textContent = U.new_password;
+                pw.addEventListener('click', async () => {
+                    const p = prompt(U.new_password_prompt.replace('{u}', u.username));
+                    if (p === null) return;
+                    if (await call(`/users/${u.id}`, 'POST', { password: p })) msg(U.password_set.replace('{u}', u.username), true);
+                });
+                act.appendChild(pw);
+                if (u.id !== j.me) {
+                    const del = document.createElement('button');
+                    del.type = 'button'; del.className = 'btn cal-small cal-del'; del.textContent = U.delete;
+                    del.addEventListener('click', async () => {
+                        if (!confirm(U.delete_confirm.replace('{u}', u.username))) return;
+                        if (await call(`/users/${u.id}`, 'DELETE')) msg('', true);
+                        load();
+                    });
+                    act.append(' ', del);
+                }
+                tr.append(name, roleTd, act);
+                body.appendChild(tr);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            load();
+            document.getElementById('addUserBtn').addEventListener('click', async () => {
+                const n = document.getElementById('newUserName'), p = document.getElementById('newUserPass');
+                const ok = await call('/users', 'POST', { username: n.value, password: p.value,
+                                                         role: document.getElementById('newUserRole').value });
+                if (ok) { msg(U.added.replace('{u}', n.value.trim()), true); n.value = ''; p.value = ''; load(); }
+            });
+        });
+    })();
+    {% endif %}
+
     async function handleSettingsUpdate(event) {
         event.preventDefault();
         const newUsername = document.getElementById('newUsername').value;
@@ -308,6 +402,7 @@
         return false;
     }
     
+    {% if is_admin %}
     async function exportSchedulesCSV() {
         const exportBtn = document.getElementById('exportCsvBtn');
         const statusDiv = document.getElementById('exportStatus');
@@ -522,5 +617,6 @@
             urlElement.textContent = 'Manual network configuration required';
         }
     });
+    {% endif %}
 </script>
 {% endblock %}

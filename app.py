@@ -20,9 +20,9 @@ import pygame
 import os
 from datetime import datetime, timedelta
 import json
-from models import db, Schedule, ScheduleList, SchoolYear, CalendarEntry, AppSetting
+from models import db, Schedule, ScheduleList, SchoolYear, CalendarEntry, AppSetting, User
 import school_calendar as cal
-from auth import login_required, init_credentials, check_credentials, set_credentials
+from auth import login_required, ensure_users, check_credentials, set_password, ROLES
 
 # Configure logging
 def setup_logging():
@@ -541,10 +541,9 @@ else:
     scheduler = None
     logger.info("Skipping scheduler in reloader process")
 
-# Initialize default credentials
-auth_logger.info("Initializing credentials...")
-init_credentials()
-auth_logger.info("Credentials initialization completed")
+# The first administrator (taken over from the old credentials.json)
+with app.app_context():
+    ensure_users()
 
 def init_schedules():
     """Initialize schedules from database"""
@@ -713,9 +712,13 @@ def login():
     password = data.get('password')
     auth_logger.debug(f"Login attempt for username: {username}")
 
-    if check_credentials(username, password):
+    user = check_credentials(username, password)
+    if user:
+        session.clear()
         session['logged_in'] = True
-        session['username'] = username
+        session['user_id'] = user.id
+        session['username'] = user.username
+        session['role'] = user.role
         auth_logger.info(f"Successful login for user: {username}")
         return jsonify({'success': True})
     auth_logger.warning(f"Failed login attempt for username: {username}")
@@ -733,8 +736,7 @@ def manual():
 
 @app.route('/logout')
 def logout():
-    session.pop('logged_in', None)
-    session.pop('username', None)
+    session.clear()
     return redirect(url_for('login'))
 
 @app.route('/settings')
@@ -750,6 +752,7 @@ def settings():
                            current_lang=current_lang,
                            default_lang=default_lang(),
                            username=session.get('username', ''),
+                           is_admin=is_admin(),
                            js_translations=js_translations)
 
 @app.route('/settings/update', methods=['POST'])
@@ -764,19 +767,183 @@ def update_settings():
     if new_password and len(new_password) < 4:
         return jsonify({'success': False, 'error': 'The new password is too short (at least 4 characters)'})
 
-    # Verify current password
-    if not check_credentials(session.get('username'), current_password):
+    user = db.session.get(User, session.get('user_id'))
+    if not user or not check_credentials(user.username, current_password):
         return jsonify({'success': False, 'error': 'Invalid current password'})
-
-    # Update credentials
+    if len(new_username) > 50:
+        return jsonify({'success': False, 'error': 'The username is too long'})
+    if new_username != user.username and User.query.filter_by(username=new_username).first():
+        return jsonify({'success': False, 'error': 'This username is already taken'})
     try:
-        set_credentials(new_username, new_password if new_password else current_password)
-        return jsonify({
-            'success': True, 
-            'requireRelogin': True if new_username != session.get('username') else False
-        })
+        old_name = user.username
+        user.username = new_username
+        if new_password:
+            set_password(user, new_password)
+        db.session.commit()
+        session['username'] = new_username
+        logger.info(f"👤 Own login details changed: {old_name} -> {new_username}"
+                    f"{' (new password)' if new_password else ''}")
+        return jsonify({'success': True, 'requireRelogin': False})
     except Exception as e:
+        db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
+
+
+# ------------------------------------------------------------------ users
+def is_admin():
+    return session.get('role') == 'admin'
+
+
+# What an operator ("Kezelő") may open. Everything else is refused, so a
+# feature added later is admin-only unless it is listed here.
+OPERATOR_ENDPOINTS = {
+    'static', 'login', 'logout', 'set_language', 'index', 'get_status',
+    'change_switch', 'calendar_play_anyway', 'play_now', 'now_playing_control',
+    'settings', 'update_settings', 'today_bells', 'manual',
+}
+
+
+@app.before_request
+def check_user_and_role():
+    if not session.get('logged_in'):
+        return None
+    # Load the user on every request: a deleted user or a changed role
+    # takes effect at once, also in browsers that are already logged in.
+    user = None
+    if session.get('user_id'):
+        user = db.session.get(User, session['user_id'])
+    elif session.get('username'):        # logged in before this version
+        user = User.query.filter_by(username=session['username']).first()
+    if not user:
+        session.clear()
+        if request.endpoint in ('static', 'login'):
+            return None
+        if request.method == 'GET' and request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
+            return redirect(url_for('login'))
+        return jsonify({'success': False, 'error': 'Login required'}), 401
+    session['user_id'], session['username'], session['role'] = user.id, user.username, user.role
+    if user.role != 'admin' and request.endpoint not in OPERATOR_ENDPOINTS:
+        if request.method == 'GET' and request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
+            return redirect(url_for('index'))
+        return jsonify({'success': False, 'error': 'Only an administrator can do this'}), 403
+    return None
+
+
+@app.after_request
+def log_changes(response):
+    """Who changed what: every successful change is written to the log."""
+    if (request.method in ('POST', 'DELETE') and response.status_code < 400
+            and session.get('username') and request.endpoint not in ('login', 'get_status')):
+        logger.info(f"✎ {session.get('username')}: {request.method} {request.path}")
+    return response
+
+
+def _admins_left(excluding=None):
+    q = User.query.filter_by(role='admin')
+    if excluding is not None:
+        q = q.filter(User.id != excluding)
+    return q.count()
+
+
+@app.route('/today')
+@login_required
+def today_bells():
+    """Today's bells and music, in time order (the operator's list)."""
+    now = datetime.now()
+    plan = cal.day_plan(now.date())
+    day_col = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][plan['weekday']]
+    items = []
+    if not plan['silent'] and plan['list_id']:
+        items += [s for s in Schedule.query.filter_by(schedule_list_id=plan['list_id']).all()
+                  if getattr(s, day_col)]
+    today = now.strftime('%Y-%m-%d')
+    items += [s for s in one_off_schedules() if s.run_date == today]
+    out = []
+    for s in sorted(items, key=lambda x: x.time):
+        if s.schedule_type == 'playlist':
+            name = (s.folder_path or '').split('/')[-1]
+        else:
+            name = os.path.splitext(s.filename or '')[0]
+        out.append({'time': s.time, 'name': s.label or name, 'kind': s.effective_kind,
+                    'muted': bool(s.is_muted), 'one_off': bool(s.run_date),
+                    'done': s.time <= now.strftime('%H:%M'),
+                    'missing': not schedule_source_exists(s)})
+    return jsonify({'items': out, 'silent': plan['silent'], 'reason': plan['reason'],
+                    'note': plan.get('note') or ''})
+
+
+@app.route('/users', methods=['GET'])
+@login_required
+def list_users():
+    users = User.query.order_by(User.username).all()
+    return jsonify({'users': [u.to_dict() for u in users], 'me': session.get('user_id')})
+
+
+@app.route('/users', methods=['POST'])
+@login_required
+def create_user():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get('username') or '').strip()
+    password = data.get('password') or ''
+    role = data.get('role')
+    if not username:
+        return jsonify({'success': False, 'error': 'Username is required'}), 400
+    if len(username) > 50:
+        return jsonify({'success': False, 'error': 'The username is too long'}), 400
+    if role not in ROLES:
+        return jsonify({'success': False, 'error': 'Invalid role'}), 400
+    if len(password) < 4:
+        return jsonify({'success': False, 'error': 'The new password is too short (at least 4 characters)'}), 400
+    if User.query.filter_by(username=username).first():
+        return jsonify({'success': False, 'error': 'This username is already taken'}), 400
+    user = User(username=username, role=role)
+    set_password(user, password)
+    db.session.add(user)
+    db.session.commit()
+    logger.info(f"👤 User created: {username} ({role}) by {session.get('username')}")
+    return jsonify({'success': True, 'user': user.to_dict()})
+
+
+@app.route('/users/<int:user_id>', methods=['POST'])
+@login_required
+def update_user(user_id):
+    """Change a user's role and/or give a new password."""
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({'success': False, 'error': 'User not found'}), 404
+    data = request.get_json(silent=True) or {}
+    role = data.get('role')
+    password = data.get('password') or ''
+    if role is not None:
+        if role not in ROLES:
+            return jsonify({'success': False, 'error': 'Invalid role'}), 400
+        if user.role == 'admin' and role != 'admin' and not _admins_left(excluding=user.id):
+            return jsonify({'success': False, 'error': 'There must be at least one administrator'}), 400
+        user.role = role
+    if password:
+        if len(password) < 4:
+            return jsonify({'success': False, 'error': 'The new password is too short (at least 4 characters)'}), 400
+        set_password(user, password)
+    db.session.commit()
+    logger.info(f"👤 User changed: {user.username} (role {user.role}"
+                f"{', new password' if password else ''}) by {session.get('username')}")
+    return jsonify({'success': True, 'user': user.to_dict()})
+
+
+@app.route('/users/<int:user_id>', methods=['DELETE'])
+@login_required
+def delete_user(user_id):
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({'success': False, 'error': 'User not found'}), 404
+    if user.id == session.get('user_id'):
+        return jsonify({'success': False, 'error': 'You cannot delete yourself'}), 400
+    if user.role == 'admin' and not _admins_left(excluding=user.id):
+        return jsonify({'success': False, 'error': 'There must be at least one administrator'}), 400
+    db.session.delete(user)
+    db.session.commit()
+    logger.info(f"👤 User deleted: {user.username} by {session.get('username')}")
+    return jsonify({'success': True})
 
 CSV_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 CSV_DAY_ALIASES = {
@@ -1003,6 +1170,8 @@ def schedule_source_exists(item):
 @app.route('/')
 @login_required
 def index():
+    if not is_admin():
+        return operator_page()
     # Get list of uploaded files
     uploaded_files = []
     if os.path.exists(app.config['UPLOAD_FOLDER']):
@@ -1033,6 +1202,21 @@ def index():
                            translations=translations,
                            current_lang=current_lang,
                            js_translations=js_translations)
+
+def operator_page():
+    """The operator's ("Kezelő") start page: today's bells and playing a
+    sound on the speakers. Switches and "now playing" are in the top bar."""
+    current_lang = get_lang()
+    translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
+    folder = app.config['UPLOAD_FOLDER']
+    files = sorted((f for f in os.listdir(folder)
+                    if os.path.isfile(os.path.join(folder, f)) and safe_audio_filename(f) == f),
+                   key=lambda f: f.lower()) if os.path.isdir(folder) else []
+    return render_template('operator.html', translations=translations,
+                           current_lang=current_lang, files=files,
+                           js_translations=json.dumps({'play_now': translations.get('play_now', {}),
+                                                       'operator': translations.get('operator', {}),
+                                                       'modals': translations['modals']}))
 
 ALLOWED_AUDIO_EXTENSIONS = {'.mp3', '.wav', '.ogg', '.m4a', '.flac'}
 
@@ -1622,6 +1806,7 @@ def restore_backup():
         return jsonify({'success': False, 'error': 'Invalid backup'}), 404
     before = backup_database('restore')
     replace_database(src)
+    ensure_users()
     logger.warning(f"♻️  Database restored from {name} (previous state saved as {before}) "
                    f"by {session.get('username')}")
     return jsonify({'success': True, 'previous': before})
@@ -1676,7 +1861,6 @@ def _full_backup_members():
 @login_required
 def download_full_backup():
     import sqlite3, tempfile, zipfile
-    from auth import CREDENTIALS_FILE
     tmpdir = APP_ROOT.joinpath('instance', 'tmp')
     tmpdir.mkdir(exist_ok=True)
     clean_tmp_folder()
@@ -1702,9 +1886,6 @@ def download_full_backup():
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
             z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
             z.write(db_copy, 'schedules.db')
-            cred = APP_ROOT.joinpath(CREDENTIALS_FILE)
-            if cred.is_file():
-                z.write(cred, 'credentials.json')
             for path, name in members:
                 # sound files are already compressed
                 z.write(path, name, compress_type=zipfile.ZIP_STORED)
@@ -1817,14 +1998,19 @@ def restore_full_backup():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with z.open(info) as src, open(target, 'wb') as dst:
                     shutil.copyfileobj(src, dst)
-        replace_database(db_tmp)
-        relogin = False
         if cred:
+            # backup of an older version: its one login becomes the admin
+            # (used by ensure_users() below if the database has no users)
             path = APP_ROOT.joinpath(CREDENTIALS_FILE)
             fd2 = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd2, 'w') as f:
                 json.dump({'username': cred['username'], 'password': cred['password']}, f)
-            relogin = cred['username'] != session.get('username')
+        replace_database(db_tmp)
+        ensure_users()
+        me = User.query.filter_by(username=session.get('username')).first()
+        relogin = not me
+        if me:
+            session['user_id'], session['role'] = me.id, me.role
         missing = 0
         for sch in Schedule.query.all():
             if not sch.is_expired and not schedule_source_exists(sch):

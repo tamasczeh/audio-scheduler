@@ -19,7 +19,7 @@
             <nav class="nav-links">
                 {% if session.get('logged_in') %}
                 <a href="/" {% if request.endpoint == 'index' %}class="active"{% endif %}>{{ translations.navigation.dashboard }}</a>
-                <a href="/calendar" {% if request.endpoint == 'calendar_page' %}class="active"{% endif %}>{{ translations.navigation.calendar or 'Calendar' }}</a>
+{% if session.get('role') == 'admin' %}                <a href="/calendar" {% if request.endpoint == 'calendar_page' %}class="active"{% endif %}>{{ translations.navigation.calendar or 'Calendar' }}</a>{% endif %}
                 <a href="/settings" {% if request.endpoint == 'settings' %}class="active"{% endif %}>{{ translations.navigation.settings }}</a>
                 {% endif %}
                 <div id="realtimeClock" class="realtime-clock" aria-label="Current time"></div>
@@ -119,6 +119,7 @@
         var translationsElement = document.getElementById('translations-data');
         var appTranslations = translationsElement ? JSON.parse(translationsElement.textContent) : {};
         var currentLang = "{{ current_lang }}";
+        var userRole = {{ (session.get('role') or '')|tojson }};
         
         var uploadedFilesElement = document.getElementById('uploaded-files-data');
         var uploadedFiles = uploadedFilesElement ? JSON.parse(uploadedFilesElement.textContent) : [];

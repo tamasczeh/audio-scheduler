@@ -6,15 +6,6 @@ import os
 # File to store credentials
 CREDENTIALS_FILE = 'credentials.json'
 
-def init_credentials():
-    """Initialize default credentials if they don't exist"""
-    print("Checking for credentials file...") # Debug log
-    if not os.path.exists(CREDENTIALS_FILE):
-        print("Creating new credentials file with default admin/admin") # Debug log
-        set_credentials('admin', 'admin')
-    else:
-        print("Credentials file already exists") # Debug log
-
 def hash_password(password):
     """Hash password with salt"""
     salt = os.urandom(32)
@@ -38,37 +29,49 @@ def verify_password(stored_password, provided_password):
     )
     return key == new_key
 
-def set_credentials(username, password):
-    """Save new credentials"""
+ROLES = ('admin', 'operator')
+
+
+def ensure_users():
+    """Make sure at least one administrator exists.
+
+    The original program kept one login in credentials.json; the first time
+    (or after restoring an old backup) that login becomes the first admin.
+    Without it the default admin/admin is created. Needs an app context."""
     import json
-    hashed = hash_password(password)
-    credentials = {
-        'username': username,
-        'password': hashed.hex()  # Convert bytes to hex string for JSON storage
-    }
-    # only the program's own user may read the password hash
-    fd = os.open(CREDENTIALS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w') as f:
-        json.dump(credentials, f)
-    os.chmod(CREDENTIALS_FILE, 0o600)
+    from models import db, User
+    if User.query.count():
+        return
+    username, hashed = 'admin', None
+    try:
+        with open(CREDENTIALS_FILE, encoding='utf-8') as f:
+            cred = json.load(f)
+        bytes.fromhex(cred['password'])
+        if str(cred.get('username', '')).strip():
+            username, hashed = cred['username'].strip(), cred['password']
+    except Exception:
+        pass
+    if hashed is None:
+        hashed = hash_password('admin').hex()
+    db.session.add(User(username=username, password_hash=hashed, role='admin'))
+    db.session.commit()
+
+
+def set_password(user, password):
+    user.password_hash = hash_password(password).hex()
+
 
 def check_credentials(username, password):
-    """Check if credentials are valid"""
-    import json
+    """The User if the name and password are right, otherwise None."""
+    from models import User
     try:
-        if not os.path.exists(CREDENTIALS_FILE):
-            print(f"Credentials file not found at {CREDENTIALS_FILE}") # Debug log
-            init_credentials()
-            
-        with open(CREDENTIALS_FILE, 'rb') as f:
-            content = f.read().decode('utf-8')
-            credentials = json.loads(content)
-            stored_username = credentials['username']
-            stored_password = bytes.fromhex(credentials['password']) # Convert from hex string
-            return (username == stored_username and 
-                    verify_password(stored_password, password))
-    except:
-        return False
+        user = User.query.filter_by(username=(username or '').strip()).first()
+        if user and verify_password(bytes.fromhex(user.password_hash), password or ''):
+            return user
+    except Exception:
+        pass
+    return None
+
 
 def login_required(f):
     """Decorator to require login for routes"""

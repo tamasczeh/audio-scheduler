@@ -85,8 +85,8 @@
                 "note": "Devices must be on the same local network and the firewall must allow port 5000.",
                 "loading": "Loading…"
             },
-            "account": "Login details",
-            "account_help": "Change the name and password used to log in (there is one user at the moment). Enter the current password to confirm the change.",
+            "account": "My login details",
+            "account_help": "Change your own username and password. Enter your current password to confirm.",
             "username_ph": "Username",
             "current_ph": "Your current password",
             "new_ph": "Leave empty to keep it",
@@ -103,6 +103,24 @@
                 "done": "Done: {s} schedules and {f} files restored.",
                 "missing": "Note: {n} schedules have a missing sound file – they are shown in red in the list.",
                 "relogin": "The login details also came from the backup: log in again with the saved name and password."
+            },
+            "users": {
+                "title": "Users",
+                "help": "Admin: can do everything. Operator: sees today's bells, can use the two switches and \"Play today anyway\", and can play a sound on the speakers – but cannot change schedules, the calendar or settings.",
+                "roles": {
+                    "admin": "Admin",
+                    "operator": "Operator"
+                },
+                "you": "(you)",
+                "add": "Add",
+                "password_ph": "Password",
+                "new_password": "New password",
+                "new_password_prompt": "New password for {u}",
+                "password_set": "Password of {u} changed.",
+                "delete": "Delete",
+                "delete_confirm": "Delete the user {u}?",
+                "added": "{u} added.",
+                "saved": "Saved."
             }
         },
         "upload": {
@@ -473,6 +491,19 @@
             "every_day": "every day",
             "label": "Name (optional)",
             "label_ph": "e.g. Lesson 1 – start"
+        },
+        "operator": {
+            "play_title": "Play a sound on the speakers",
+            "play_help": "For example for a fire drill. The sound plays at once on the school's speakers.",
+            "choose": "– choose a sound –",
+            "play_button": "Play on the speakers",
+            "today_title": "Today's bells",
+            "silent": "No bells today according to the calendar",
+            "none": "No bells today.",
+            "next": "next",
+            "muted": "muted",
+            "missing": "missing sound file",
+            "one_off": "one-off"
         }
     },
     "hu": {
@@ -561,8 +592,8 @@
                 "note": "A gépeknek ugyanazon a helyi hálózaton kell lenniük, és a tűzfalnak engedélyeznie kell az 5000-es portot.",
                 "loading": "Betöltés…"
             },
-            "account": "Bejelentkezési adatok",
-            "account_help": "Itt módosíthatod a bejelentkezéshez használt nevet és jelszót (jelenleg egy felhasználó van). A módosítás jóváhagyásához add meg a jelenlegi jelszót.",
+            "account": "Saját bejelentkezési adataim",
+            "account_help": "Itt módosíthatod a saját felhasználónevedet és jelszavadat. A jóváhagyáshoz add meg a jelenlegi jelszavadat.",
             "username_ph": "Felhasználónév",
             "current_ph": "A mostani jelszavad",
             "new_ph": "Hagyd üresen, ha nem változik",
@@ -579,6 +610,24 @@
                 "done": "Kész: {s} ütemezés és {f} fájl visszaállítva.",
                 "missing": "Figyelem: {n} ütemezés hangfájlja hiányzik – a listában pirossal látszanak.",
                 "relogin": "A bejelentkezési adatok is a mentésből jöttek: jelentkezz be újra a mentett névvel és jelszóval."
+            },
+            "users": {
+                "title": "Felhasználók",
+                "help": "Admin: mindenhez hozzáfér. Kezelő: a mai csengetéseket látja, használhatja a két kapcsolót és a „Ma mégis szóljon” gombot, és lejátszhat hangot a hangszórókon – a rendeket, a naptárat és a beállításokat nem éri el.",
+                "roles": {
+                    "admin": "Admin",
+                    "operator": "Kezelő"
+                },
+                "you": "(te)",
+                "add": "Hozzáadás",
+                "password_ph": "Jelszó",
+                "new_password": "Új jelszó",
+                "new_password_prompt": "Új jelszó ennek a felhasználónak: {u}",
+                "password_set": "{u} jelszava megváltozott.",
+                "delete": "Törlés",
+                "delete_confirm": "Törlöd ezt a felhasználót: {u}?",
+                "added": "{u} hozzáadva.",
+                "saved": "Mentve."
             }
         },
         "upload": {
@@ -1025,6 +1074,13 @@
             "The backup file is too large": "A mentésfájl túl nagy.",
             "The backup file contains an invalid file name": "A mentésfájl hibás fájlnevet tartalmaz, nem állítható vissza.",
             "The database in the backup is damaged": "A mentésben lévő adatbázis sérült.",
+            "This username is already taken": "Ez a felhasználónév már foglalt.",
+            "The username is too long": "A felhasználónév túl hosszú.",
+            "Invalid role": "Érvénytelen szerepkör.",
+            "There must be at least one administrator": "Legalább egy adminnak maradnia kell.",
+            "You cannot delete yourself": "Saját magadat nem törölheted.",
+            "User not found": "A felhasználó nem található.",
+            "Only an administrator can do this": "Ezt csak admin teheti meg.",
             "Row {n}: {x}": "{n}. sor: {x}"
         },
         "days_ui": {
@@ -1042,6 +1098,19 @@
             "every_day": "minden nap",
             "label": "Megnevezés (nem kötelező)",
             "label_ph": "pl. 1. óra – becsengő"
+        },
+        "operator": {
+            "play_title": "Hang lejátszása a hangszórókon",
+            "play_help": "Például tűzriadó-teszthez. A hang azonnal megszólal az iskola hangszóróin.",
+            "choose": "– válassz hangot –",
+            "play_button": "Lejátszás a hangszórókon",
+            "today_title": "Mai csengetések",
+            "silent": "Ma nincs csengetés a naptár szerint",
+            "none": "Ma nincs csengetés.",
+            "next": "következő",
+            "muted": "némítva",
+            "missing": "hiányzó hangfájl",
+            "one_off": "egyszeri"
         }
     }
 }

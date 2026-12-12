@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set o = translations.operator if translations.operator else {} %}
+
+{% block content %}
+<div class="container operator-page">
+    <div class="schedule-section">
+        <h2><i class="fas fa-volume-up"></i> {{ o.play_title }}</h2>
+        <p class="kind-help">{{ o.play_help }}</p>
+        <div class="operator-play">
+            <select id="fileSelect" class="entry-select">
+                <option value="">{{ o.choose }}</option>
+                {% for f in files %}<option value="{{ f }}">{{ f.rsplit('.', 1)[0] }}</option>{% endfor %}
+            </select>
+            <button type="button" class="btn speaker-play-btn" onclick="playOnSpeakers()">🔊 {{ o.play_button }}</button>
+        </div>
+    </div>
+
+    <div class="schedule-section">
+        <h2><i class="fas fa-bell"></i> {{ o.today_title }}</h2>
+        <div id="todayNote" class="kind-help"></div>
+        <table class="today-table">
+            <tbody id="todayList"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const o = appTranslations.operator || {};
+    function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    async function loadToday() {
+        let j;
+        try { j = await (await fetch('/today', { headers: { 'Accept': 'application/json' } })).json(); }
+        catch (e) { return; }
+        const body = document.getElementById('todayList');
+        const note = document.getElementById('todayNote');
+        note.textContent = j.silent ? (o.silent || '') + (j.note ? ': ' + j.note : '') : '';
+        body.innerHTML = '';
+        if (!j.items.length) {
+            body.innerHTML = `<tr><td class="kind-help">${esc(o.none || '')}</td></tr>`;
+            return;
+        }
+        let nextMarked = false;
+        j.items.forEach(it => {
+            const tr = document.createElement('tr');
+            let state = '';
+            if (it.done) { tr.className = 'done'; }
+            else if (!nextMarked && !it.muted) { tr.className = 'next'; state = o.next || ''; nextMarked = true; }
+            if (it.muted) state = o.muted || '';
+            if (it.missing) state = o.missing || '';
+            tr.innerHTML = `<td class="t">${esc(it.time)}</td>
+                <td>${it.kind === 'music' ? '🎵' : '🔔'} ${esc(it.name)}${it.one_off ? ' <span class="kind-help">(' + esc(o.one_off || '') + ')</span>' : ''}</td>
+                <td class="st">${esc(state)}</td>`;
+            body.appendChild(tr);
+        });
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        loadToday();
+        setInterval(loadToday, 30000);
+    });
+})();
+</script>
+{% endblock %}

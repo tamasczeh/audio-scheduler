@@ -1793,3 +1793,37 @@ tr.muted td {
 .full-backup-actions .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
 @keyframes missingFlash { 0%, 60% { background: #ffcdd2; } 100% { background: #fff5f5; } }
 .schedules-table tr.missing.flash td { animation: missingFlash 2.5s ease-out; }
+.operator-page .schedule-section { margin-bottom: 1.5rem; }
+.operator-play { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
+.operator-play select { min-width: 18rem; flex: 1; }
+.today-table { width: 100%; border-collapse: collapse; }
+.today-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid #eee; }
+.today-table td.t { width: 5rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.today-table td.st { text-align: right; color: #555; font-size: 0.9rem; }
+.today-table tr.done td { color: #aaa; }
+.today-table tr.next td { background: #e8f5e9; }
+.users-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 1rem; }
+.users-table td { padding: 0.45rem 0.4rem; border-bottom: 1px solid #e5e5e5; vertical-align: middle; }
+.users-table td.actions { text-align: right; white-space: nowrap; }
+.users-table select { padding: 0.25rem; }
+.user-add { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+.user-add input, .user-add select { padding: 0.45rem 0.6rem; border: 1px solid #ddd; border-radius: 6px; }
+.btn.cal-small.cal-del { color: #c62828; border-color: #e0a0a0; }
+/* The action buttons' cell stays a real table cell, so it is as tall as the
+   row: row colours (missing file, expired) and the bottom line reach the end */
+.schedules-table td:last-child { display: table-cell; vertical-align: middle; white-space: nowrap; }
+.schedules-table td:last-child .action-btn { margin-right: 0.15em; }
+@media (max-width: 768px) {
+    .schedules-table td:last-child { display: block; }
+}
+/* Volume slider: the knob sits in the middle of the line (Safari/Chrome put
+   a custom knob below a custom line unless it is moved up) */
+.volume-slider { -webkit-appearance: none; appearance: none; background: transparent; height: 16px; }
+.volume-slider::-webkit-slider-thumb { margin-top: -5px; }
+.volume-slider:focus { outline: none; }
+.user-add { flex-wrap: nowrap; }
+.user-add > input, .user-add > .password-wrap, .user-add > select { flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+.user-add .password-wrap input { width: 100%; }
+.user-add > button { flex: 0 0 auto; }
+@media (max-width: 768px) { .user-add { flex-wrap: wrap; } }
+.user-add > select { flex: 0 0 7.5rem; }

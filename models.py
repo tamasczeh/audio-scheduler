@@ -137,6 +137,20 @@ class Schedule(db.Model):
                 return (today + timedelta(days=i)).isoformat()
         
         return None
+class User(db.Model):
+    """A person who can log in. role: 'admin' (everything) or 'operator'
+    (daily use only: switches, playing a sound, today's bells)."""
+    __tablename__ = 'user'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(50), unique=True, nullable=False)
+    password_hash = db.Column(db.String(200), nullable=False)   # salt + PBKDF2 key, hex
+    role = db.Column(db.String(10), nullable=False, default='operator')
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+    def to_dict(self):
+        return {'id': self.id, 'username': self.username, 'role': self.role}
+
+
 class AppSetting(db.Model):
     """Simple key/value settings that must survive restarts (e.g. the
     "pause bells" and "mute everything" switches)."""
