@@ -753,17 +753,17 @@
             "server_error": "Hiba történt. Kérjük, próbálja újra",
             "export": {
                 "title": "Ütemezések exportálása",
-                "description": "Töltse le a jelenlegi ütemezési listáját CSV fájlként biztonsági mentés vagy elemzés céljából.",
+                "description": "Az aktív csengetési rend letöltése CSV-fájlként (Excelben megnyitható).",
                 "button": "Jelenlegi ütemezések exportálása CSV-be",
                 "success": "Ütemezések sikeresen exportálva!",
                 "error": "Az exportálás sikertelen"
             },
             "import": {
                 "title": "Ütemezések importálása",
-                "description": "Töltsön fel egy CSV fájlt a jelenlegi ütemezési lista lecseréléséhez. Ez törli az összes meglévő ütemezést és importálja az újakat.",
+                "description": "CSV-fájl beolvasása: lecseréli az aktív csengetési rend heti csengetéseit.",
                 "choose_file": "CSV fájl kiválasztása",
                 "button": "Ütemezések importálása CSV-ből",
-                "warning": "Figyelem: Ez véglegesen lecseréli az összes ütemezést a jelenlegi listájában. Először készítsen biztonsági mentést az exportálással!",
+                "warning": "Figyelem: az aktív csengetési rend jelenlegi heti csengetései törlődnek (előtte automatikus biztonsági mentés készül).",
                 "select_file_error": "Először válasszon ki egy CSV fájlt",
                 "importing": "Importálás...",
                 "exporting": "Exportálás...",
@@ -788,7 +788,7 @@
                     "manual": "kézi mentés",
                     "builder": "Csengetési rend készítő előtt",
                     "delete": "törlés előtt",
-                    "list-delete": "rend törlése előtt",
+                    "list-delete": "csengetési rend törlése előtt",
                     "import": "importálás előtt",
                     "restore": "visszaállítás előtt",
                     "year-delete": "tanév törlése előtt",
@@ -813,18 +813,18 @@
             "need_username": "Add meg a felhasználónevet.",
             "full": {
                 "title": "Teljes mentés (gépcseréhez)",
-                "description": "Egyetlen fájlba ment mindent: a rendeket, az egyszeri csengetéseket, a naptárat, a beállításokat, a hangfájlokat, a lejátszási mappákat és a bejelentkezési adatokat. Tedd el pendrive-ra vagy más gépre. Új gépen ezzel a fájllal minden visszaállítható.",
+                "description": "Egyetlen fájlba ment mindent: a csengetési rendeket, az egyszeri csengetéseket, a naptárat, a beállításokat, a hangfájlokat, a lejátszási mappákat és a bejelentkezési adatokat. Tedd el pendrive-ra vagy más gépre. Új gépen ezzel a fájllal minden visszaállítható.",
                 "download": "Teljes mentés letöltése",
                 "restore": "Visszaállítás teljes mentésből…",
                 "working": "Visszaállítás folyamatban, ez eltarthat egy ideig…",
-                "confirm": "Visszaállítod a(z) „{f}” mentést? A rendek, a naptár és a beállítások a mentésben lévőkre cserélődnek, a hangfájlok hozzáadódnak. A jelenlegi állapotról előtte biztonsági mentés készül, így ez is visszavonható.",
+                "confirm": "Visszaállítod a(z) „{f}” mentést? A csengetési rendek, a naptár és a beállítások a mentésben lévőkre cserélődnek, a hangfájlok hozzáadódnak. A jelenlegi állapotról előtte biztonsági mentés készül, így ez is visszavonható.",
                 "done": "Kész: {s} ütemezés és {f} fájl visszaállítva.",
                 "missing": "Figyelem: {n} ütemezés hangfájlja hiányzik – a listában pirossal látszanak.",
                 "relogin": "A bejelentkezési adatok is a mentésből jöttek: jelentkezz be újra a mentett névvel és jelszóval."
             },
             "users": {
                 "title": "Felhasználók",
-                "help": "Admin: mindenhez hozzáfér. Kezelő: a mai csengetéseket látja, használhatja a két kapcsolót és a „Ma mégis szóljon” gombot, és lejátszhat hangot a hangszórókon – a rendeket, a naptárat és a beállításokat nem éri el.",
+                "help": "Admin: mindenhez hozzáfér. Kezelő: a mai csengetéseket látja, használhatja a két kapcsolót és a „Ma mégis szóljon” gombot, és lejátszhat hangot a hangszórókon – a csengetési rendeket, a naptárat és a beállításokat nem éri el.",
                 "roles": {
                     "admin": "Admin",
                     "operator": "Kezelő"
@@ -913,13 +913,13 @@
             "playlist_word": "lejátszási lista"
         },
         "schedule_lists": {
-            "title": "Ütemezési listák",
-            "new_list": "Új lista",
+            "title": "Csengetési rendek",
+            "new_list": "Új csengetési rend",
             "create": "Létrehozás",
             "rename": "Átnevezés",
-            "delete_list": "Lista törlése",
+            "delete_list": "Csengetési rend törlése",
             "active": "Aktív",
-            "name_prompt": "Add meg a lista nevét:",
+            "name_prompt": "Add meg a csengetési rend nevét:",
             "rename_prompt": "Add meg az új nevet:"
         },
         "modals": {
@@ -985,7 +985,7 @@
             "output": "Kimenet",
             "next": "Következő:",
             "next_none": "Nincs beütemezett csengetés",
-            "active_list": "Rend:",
+            "active_list": "Csengetési rend:",
             "unreachable": "Az állapot nem érhető el – fut a szerver?",
             "weekdays": [
                 "hétfő",
@@ -1004,7 +1004,7 @@
             "today_overridden": "ma mégis szól",
             "play_anyway": "Ma mégis szóljon",
             "undo": "Visszavonás",
-            "play_anyway_confirm": "Ma minden a szokásos heti rend szerint szóljon? Éjfélkor magától visszaáll.",
+            "play_anyway_confirm": "Ma minden a szokásos heti csengetési rend szerint szóljon? Éjfélkor magától visszaáll.",
             "warn_ending": "A tanév hamarosan véget ér – add meg a következőt a Naptárban.",
             "warn_none": "Nincs megadva aktuális tanév, ezért nem szól semmi. Naptár →",
             "weekdays_full": [
@@ -1110,7 +1110,7 @@
             "normal": "Tanítási nap",
             "holiday": "Szünet / ünnep",
             "workday": "Szombati munkanap",
-            "other_list": "Más rend",
+            "other_list": "Más csengetési rend",
             "outside_year": "Tanéven kívül",
             "weekend": "Hétvége",
             "new_entry": "Új bejegyzés",
@@ -1125,7 +1125,7 @@
             "note": "Megjegyzés",
             "note_ph": "pl. Téli szünet",
             "as_weekday": "Melyik hétköznap szerint",
-            "which_list": "Melyik rend",
+            "which_list": "Melyik csengetési rend",
             "save": "Mentés",
             "delete": "Törlés",
             "cancel": "Mégse",
@@ -1171,35 +1171,35 @@
             "bells": "Csengetések",
             "save_title": "Mentés",
             "days": "Napok",
-            "target": "Melyik rendbe",
-            "new_list": "Új rend:",
+            "target": "Melyik csengetési rendbe",
+            "new_list": "Új csengetési rend:",
             "new_list_ph": "pl. Rövidített órák",
-            "replace": "A rend eddigi csengetéseinek cseréje (a zenék megmaradnak)",
+            "replace": "A csengetési rend eddigi csengetéseinek cseréje (a zenék megmaradnak)",
             "save": "Mentés ({n} csengetés)",
-            "saved": "Elmentve: {n} csengetés a(z) „{list}” rendbe.",
+            "saved": "Elmentve: {n} csengetés a(z) „{list}” csengetési rendbe.",
             "backup": "Biztonsági mentés készült.",
-            "confirm_replace": "A(z) „{list}” rend eddigi csengetései törlődnek, és az új {n} csengetés kerül a helyükre. Folytatod?",
+            "confirm_replace": "A(z) „{list}” csengetési rend eddigi csengetései törlődnek, és az új {n} csengetés kerül a helyükre. Folytatod?",
             "warn_overlap": "A jelzőcsengő a szünetnél korábbra esik ({t}).",
             "warn_same": "Két csengetés ugyanarra a percre esik: {t}.",
             "warn_midnight": "A nap túllépi az éjfélt – rövidítsd a beállításokat.",
             "need_files": "Válaszd ki a becsengő és a kicsengő hangot.",
-            "need_name": "Adj nevet az új rendnek.",
+            "need_name": "Adj nevet az új csengetési rendnek.",
             "to_dashboard": "Vissza a Vezérlőpultra",
-            "loaded": "A rend korábbi beállításai betöltve.",
+            "loaded": "A csengetési rend korábbi beállításai betöltve.",
             "ev_in": "becsengő",
             "ev_out": "kicsengő",
             "ev_warn": "jelző",
             "ev_pre": "jelzés",
-            "new_option": "Új rend",
-            "new_name": "Az új rend neve"
+            "new_option": "Új csengetési rend",
+            "new_name": "Az új csengetési rend neve"
         },
         "messages": {
             "Error": "Hiba",
             "Success": "Kész",
             "Info": "Információ",
-            "Failed to create list": "Nem sikerült létrehozni a rendet.",
-            "Failed to activate list": "Nem sikerült aktiválni a rendet.",
-            "Failed to rename list": "Nem sikerült átnevezni a rendet.",
+            "Failed to create list": "Nem sikerült létrehozni a csengetési rendet.",
+            "Failed to activate list": "Nem sikerült aktiválni a csengetési rendet.",
+            "Failed to rename list": "Nem sikerült átnevezni a csengetési rendet.",
             "Please select a file first": "Előbb válassz ki egy fájlt.",
             "File uploaded successfully!": "A fájl feltöltése sikerült.",
             "Error uploading file: {x}": "Hiba a feltöltésnél: {x}",
@@ -1336,7 +1336,7 @@
                             "q": "Mit mutat a felső sáv?",
                             "a": [
                                 "„Hang rendben” (zöld pont): a program eléri a hangkártyát, a csengetés meg fog szólalni. Ha piros, nézd meg a kábelt és az erősítőt – a program magától újra próbálkozik.",
-                                "„Következő”: a következő csengetés napja, ideje és hangja. „Rend”: a ma érvényes csengetési rend.",
+                                "„Következő”: a következő csengetés napja, ideje és hangja. „Csengetési rend”: a ma érvényes csengetési rend.",
                                 "Ha éppen szól valami, itt látszik a „Most szól” sor: leállíthatod, halkíthatod vagy némíthatod. Ez csak az éppen szóló hangra hat, a beállított csengetéseket nem változtatja meg."
                             ]
                         },
@@ -1358,7 +1358,7 @@
                         {
                             "q": "Mire jó a „Ma mégis szóljon” gomb?",
                             "a": [
-                                "Ha a naptár szerint ma nincs csengetés (szünet, ünnep, nyári szünet), de mégis tanítás van, ezzel a gombbal ma a szokásos rend szerint szól a csengő. Csak a mai napra érvényes; a „Visszavonás” gombbal visszaállítható."
+                                "Ha a naptár szerint ma nincs csengetés (szünet, ünnep, nyári szünet), de mégis tanítás van, ezzel a gombbal ma a szokásos csengetési rend szerint szól a csengő. Csak a mai napra érvényes; a „Visszavonás” gombbal visszaállítható."
                             ]
                         }
                     ]
@@ -1377,8 +1377,8 @@
                         {
                             "q": "„Minden héten” vagy „Egyszer, egy adott napon”?",
                             "a": [
-                                "Minden héten: a kijelölt napokon minden héten szól, az aktív rend részeként.",
-                                "Egyszer: csak a megadott napon és időben szól, attól függetlenül, melyik rend aktív (például egy ünnepség zenéje). A lista tetején külön csoportban látszanak; lejátszás után szürkén megmaradnak 30 napig, aztán maguktól törlődnek."
+                                "Minden héten: a kijelölt napokon minden héten szól, az aktív csengetési rend részeként.",
+                                "Egyszer: csak a megadott napon és időben szól, attól függetlenül, melyik csengetési rend aktív (például egy ünnepség zenéje). A lista tetején külön csoportban látszanak; lejátszás után szürkén megmaradnak 30 napig, aztán maguktól törlődnek."
                             ]
                         },
                         {
@@ -1388,17 +1388,17 @@
                             ]
                         },
                         {
-                            "q": "Mik a rendek (Normál, Rövidített stb.)?",
+                            "q": "Mik a csengetési rendek (Normál, Rövidített stb.)?",
                             "a": [
-                                "Egy rend a csengetések egy teljes készlete. Mindig egy rend aktív (zöld fül), ez szól. Új rendet az „Új lista” gombbal hozhatsz létre, például rövidített órákhoz.",
-                                "Ha a Naptárban beállítod, egyes napokon automatikusan másik rend szólhat (lásd: Naptár)."
+                                "Egy csengetési rend a csengetések egy teljes készlete. Mindig egy csengetési rend aktív (zöld fül), ez szól. Új csengetési rendet az „Új csengetési rend” gombbal hozhatsz létre, például rövidített órákhoz.",
+                                "Ha a Naptárban beállítod, egyes napokon automatikusan másik csengetési rend szólhat (lásd: Naptár)."
                             ]
                         },
                         {
                             "q": "Hogyan működik a „Csengetési rend készítő”?",
                             "a": [
                                 "Megadod az első óra kezdetét, az órák számát és hosszát, a szüneteket és a hangokat (becsengő, kicsengő, ha kell jelző). A program kiszámolja az összes csengetést; mentés előtt az előnézetben ellenőrizheted.",
-                                "Alapból új rendbe ment, így a meglévő nem változik. Ha egy meglévő rendbe mentesz és bejelölöd a cserét, csak a csengők cserélődnek, a zenék megmaradnak. Mentés előtt a program biztonsági mentést készít."
+                                "Alapból új csengetési rendbe ment, így a meglévő nem változik. Ha egy meglévő csengetési rendbe mentesz és bejelölöd a cserét, csak a csengők cserélődnek, a zenék megmaradnak. Mentés előtt a program biztonsági mentést készít."
                             ]
                         },
                         {
@@ -1422,7 +1422,7 @@
                         {
                             "q": "Muszáj használni a naptárat?",
                             "a": [
-                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív rend szerint szól, szünetekben is (ilyenkor a „Csengők szüneteltetése” kapcsolóval vagy egy üres rend bekapcsolásával lehet csendet tartani)."
+                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív csengetési rend szerint szól, szünetekben is (ilyenkor a „Csengők szüneteltetése” kapcsolóval vagy egy üres csengetési rend bekapcsolásával lehet csendet tartani)."
                             ]
                         },
                         {
@@ -1430,7 +1430,7 @@
                             "a": [
                                 "1. Add meg a tanévet: az első és az utolsó tanítási napot. A tanéven kívül (nyári szünet) nem szól a csengő.",
                                 "2. A munkaszüneti napokat (az ünnepeket, húsvétot és pünkösdöt is) a program magától beírja – ehhez nem kell internet. Utólag szerkeszthetők vagy törölhetők.",
-                                "3. Kattints egy napra a naptárban, és jelöld meg: szünet vagy ünnep, szombati munkanap (melyik nap rendje szerint szóljon), vagy más rend (például rövidített órák)."
+                                "3. Kattints egy napra a naptárban, és jelöld meg: szünet vagy ünnep, szombati munkanap (melyik nap csengetési rendje szerint szóljon), vagy más csengetési rend (például rövidített órák)."
                             ]
                         },
                         {
@@ -1454,21 +1454,21 @@
                         {
                             "q": "Mik a „Biztonsági mentések”?",
                             "a": [
-                                "A program magától mentést készít minden nagyobb változtatás előtt (törlés, importálás, rend készítő, visszaállítás). Bármelyik visszaállítható a „Visszaállítás” gombbal, és mivel előtte is mentés készül, a visszaállítás is visszavonható.",
+                                "A program magától mentést készít minden nagyobb változtatás előtt (törlés, importálás, csengetési rend készítő, visszaállítás). Bármelyik visszaállítható a „Visszaállítás” gombbal, és mivel előtte is mentés készül, a visszaállítás is visszavonható.",
                                 "Ezek a mentések a csengőgépen vannak, ezért a gép meghibásodása ellen nem védenek – arra a teljes mentés való."
                             ]
                         },
                         {
                             "q": "Mire való a „Teljes mentés (gépcseréhez)”?",
                             "a": [
-                                "Egyetlen fájlba ment mindent: rendeket, egyszeri csengetéseket, naptárat, beállításokat, felhasználókat, hangfájlokat és lejátszási mappákat. Tedd el pendrive-ra vagy egy másik gépre – érdemes félévente és minden nagyobb változtatás után.",
+                                "Egyetlen fájlba ment mindent: csengetési rendeket, egyszeri csengetéseket, naptárat, beállításokat, felhasználókat, hangfájlokat és lejátszási mappákat. Tedd el pendrive-ra vagy egy másik gépre – érdemes félévente és minden nagyobb változtatás után.",
                                 "Új gépen: telepítsd a programot, lépj be (admin / admin), és a Beállításokban válaszd a „Visszaállítás teljes mentésből…” gombot."
                             ]
                         },
                         {
                             "q": "Mire jó a CSV exportálás és importálás?",
                             "a": [
-                                "Az aktív rend csengetéseit egy Excelben megnyitható táblázatba menti; ott szerkesztheted, majd visszaolvashatod. A beolvasás az aktív rend heti csengetéseit lecseréli (előtte mentés készül)."
+                                "Az aktív csengetési rend csengetéseit egy Excelben megnyitható táblázatba menti; ott szerkesztheted, majd visszaolvashatod. A beolvasás az aktív csengetési rend heti csengetéseit lecseréli (előtte mentés készül)."
                             ]
                         }
                     ]
@@ -1481,7 +1481,7 @@
                             "q": "Mi a különbség az Admin és a Kezelő között?",
                             "admin": true,
                             "a": [
-                                "Admin: mindent elér. Kezelő (például titkárság, portás): látja a mai csengetéseket, használhatja a két kapcsolót és a „Ma mégis szóljon” gombot, és lejátszhat hangot a hangszórókon – a rendeket, a naptárat és a beállításokat nem éri el.",
+                                "Admin: mindent elér. Kezelő (például titkárság, portás): látja a mai csengetéseket, használhatja a két kapcsolót és a „Ma mégis szóljon” gombot, és lejátszhat hangot a hangszórókon – a csengetési rendeket, a naptárat és a beállításokat nem éri el.",
                                 "Felhasználót az admin vehet fel a Beállításokban. Az utolsó admin nem törölhető. Minden módosítás a naplóba kerül a felhasználó nevével."
                             ]
                         },
@@ -1525,7 +1525,7 @@
                                 "• Csengő és zene típus: a csengő elsőbbséget kap, a zene utána folytatódik.",
                                 "• Két kapcsoló („Csengők szüneteltetése”, „Minden némítása”) időtartammal; azonnali lejátszás a hangszórókon.",
                                 "• Egyszeri, adott napra szóló csengetések.",
-                                "• Iskolai naptár: tanév, automatikus ünnepnapok, szombati munkanapok, más rend egyes napokra, „Ma mégis szóljon”.",
+                                "• Iskolai naptár: tanév, automatikus ünnepnapok, szombati munkanapok, más csengetési rend egyes napokra, „Ma mégis szóljon”.",
                                 "• Csengetési rend készítő az órák és szünetek alapján.",
                                 "• Áttekinthetőbb lista: 24 órás idő, rövid napnevek (H–P), megnevezés, pontos hangerő, hiányzó hangfájlok jelzése.",
                                 "• Automatikus biztonsági mentések visszaállítással, teljes mentés gépcseréhez, teljes CSV export és import.",
