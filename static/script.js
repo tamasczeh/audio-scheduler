@@ -562,7 +562,7 @@ async function loadSchedules() {
             // Display filename for single files, folder name for playlists
             const kindIcon = schedule.kind === 'music' ? '🎵' : '🔔';
             const kindTitle = (appTranslations.kind && appTranslations.kind[schedule.kind]) || schedule.kind;
-            const displayName = `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span> ` +
+            const displayName = `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span>&nbsp;` +
                 (schedule.schedule_type === 'playlist'
                     ? (schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (Playlist)' : 'Playlist')
                     : schedule.filename);

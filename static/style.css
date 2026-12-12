@@ -1658,3 +1658,26 @@ tr.muted td {
 .schedules-table tr.group-row.expired td { background: #f2f2f2; color: #888; font-weight: 600; }
 .schedules-table tr.expired:not(.group-row) td { color: #999; background: #fafafa; }
 .schedules-table tr.expired:not(.group-row) .volume-control { opacity: 0.5; }
+
+/* Compact add forms: type / when / time / date side by side */
+.form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 2.5rem;
+    margin-bottom: 1rem;
+}
+.form-row .form-group { margin-bottom: 0.5rem; }
+.kind-choice { gap: 1rem; }
+.info-tip { color: #1976d2; cursor: help; font-weight: normal; }
+/* group heading rows span the whole table (the last-cell flex rule must not apply) */
+.schedules-table tr.group-row td { display: table-cell; }
+
+/* Lower 24h time picker and date field */
+.time24 select.time24-part {
+    padding: 0.3rem 0.5rem;
+    min-width: 4rem;
+    height: auto;
+    font-size: 1rem;
+}
+.form-row .date-input { padding: 0.35rem 0.5rem; height: auto; font-size: 1rem; }

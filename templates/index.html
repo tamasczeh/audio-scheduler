@@ -66,21 +66,20 @@
                             </button>
                         </div>
                     </div>
+                    <div class="form-row">
                     <div class="form-group">
-                        <label>{{ translations.kind.label if translations.kind else 'Type' }}:</label>
+                        <label>{{ translations.kind.label if translations.kind else 'Type' }} <span class="info-tip" title="{{ translations.kind.help if translations.kind else '' }}">ⓘ</span></label>
                         <div class="kind-choice">
                             <label><input type="radio" name="scheduleKind" value="bell" checked> 🔔 {{ translations.kind.bell if translations.kind else 'Bell' }}</label>
                             <label><input type="radio" name="scheduleKind" value="music"> 🎵 {{ translations.kind.music if translations.kind else 'Music' }}</label>
                         </div>
-                        <small class="kind-help">{{ translations.kind.help if translations.kind else '' }}</small>
                     </div>
                     <div class="form-group">
-                        <label>{{ translations.once.label if translations.once else 'When' }}</label>
+                        <label>{{ translations.once.label if translations.once else 'When' }} <span class="info-tip" title="{{ translations.once.help if translations.once else '' }}">ⓘ</span></label>
                         <div class="kind-choice repeat-choice" data-prefix="file">
                             <label><input type="radio" name="scheduleRepeat" value="weekly" checked> 🔁 {{ translations.once.weekly if translations.once else 'Every week' }}</label>
                             <label><input type="radio" name="scheduleRepeat" value="once"> 📅 {{ translations.once.once if translations.once else 'Once' }}</label>
                         </div>
-                        <small class="kind-help once-only" data-prefix="file" hidden>{{ translations.once.help if translations.once else '' }}</small>
                     </div>
                     <div class="form-group">
                         <label for="timeInput">
@@ -96,6 +95,7 @@
                             {{ translations.once.date if translations.once else 'Date' }}
                         </label>
                         <input type="date" id="dateInput" class="date-input">
+                    </div>
                     </div>
 
                     <div class="form-group weekly-only" data-prefix="file">
@@ -165,13 +165,13 @@
                         <div id="folderPreview" class="folder-preview"></div>
                     </div>
                     
+                    <div class="form-row">
                     <div class="form-group">
-                        <label>{{ translations.once.label if translations.once else 'When' }}</label>
+                        <label>{{ translations.once.label if translations.once else 'When' }} <span class="info-tip" title="{{ translations.once.help if translations.once else '' }}">ⓘ</span></label>
                         <div class="kind-choice repeat-choice" data-prefix="playlist">
                             <label><input type="radio" name="playlistRepeat" value="weekly" checked> 🔁 {{ translations.once.weekly if translations.once else 'Every week' }}</label>
                             <label><input type="radio" name="playlistRepeat" value="once"> 📅 {{ translations.once.once if translations.once else 'Once' }}</label>
                         </div>
-                        <small class="kind-help once-only" data-prefix="playlist" hidden>{{ translations.once.help if translations.once else '' }}</small>
                     </div>
                     <div class="form-group">
                         <label for="playlistTimeInput">
@@ -187,6 +187,7 @@
                             {{ translations.once.date if translations.once else 'Date' }}
                         </label>
                         <input type="date" id="playlistDateInput" class="date-input">
+                    </div>
                     </div>
 
                     <div class="form-group weekly-only" data-prefix="playlist">
