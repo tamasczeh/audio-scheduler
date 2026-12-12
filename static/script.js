@@ -1192,7 +1192,7 @@ async function loadPlaylistSchedules() {
             } else {
                 nextEl.textContent = s.next_none || '';
             }
-            listEl.textContent = data.active_list ? (s.active_list || '') + ' ' + data.active_list : '';
+            renderToday(listEl, data, s);
             if (window.renderNowPlaying) window.renderNowPlaying(data.now_playing);
             if (window.renderSwitches) window.renderSwitches(data.switches, data.next, nextEl);
         } catch (e) {
@@ -1223,6 +1223,51 @@ async function loadPlaylistSchedules() {
     });
     // Let other code refresh it right after a change (e.g. new schedule)
     window.updateStatusBar = updateStatusBar;
+
+    // Today's plan from the school calendar, "Play today anyway", year warning
+    function renderToday(el, data, s) {
+        el.innerHTML = '';
+        const today = data.today || {};
+        const add = (tag, cls, text) => {
+            const x = document.createElement(tag);
+            if (cls) x.className = cls;
+            if (text) x.textContent = text;
+            el.appendChild(x);
+            return x;
+        };
+        const listText = data.active_list ? (s.active_list || '') + ' ' + data.active_list : '';
+        let silentText = '';
+        if (today.silent && today.reason === 'holiday') silentText = (s.today_holiday || 'No school today') + (today.note ? ` (${today.note})` : '');
+        else if (today.silent && today.reason === 'outside_year') silentText = s.today_outside || 'Outside the school year';
+        if (silentText) {
+            add('span', 'today-silent', silentText);
+            playAnywayButton(s.play_anyway || 'Play today anyway', true, s);
+        } else {
+            let extra = '';
+            if (today.overridden) extra = s.today_overridden || 'playing anyway today';
+            else if (today.reason === 'workday') extra = (s.today_workday || 'as {d}').replace('{d}', (s.weekdays_full || [])[today.weekday] || '');
+            else if (today.reason === 'other_list') extra = (s.today_other || 'by the calendar') + (today.note ? ': ' + today.note : '');
+            add('span', '', listText + (extra ? ` (${extra})` : ''));
+            if (today.overridden) playAnywayButton(s.undo || 'Undo', false, s);
+        }
+        if (data.year_warning) {
+            const a = add('a', 'year-warning', data.year_warning === 'none' ? s.warn_none : s.warn_ending);
+            a.href = '/calendar';
+        }
+        function playAnywayButton(label, on, s) {
+            const b = add('button', 'btn sw-btn play-anyway-btn', label);
+            b.type = 'button';
+            b.addEventListener('click', async () => {
+                if (on && !confirm(s.play_anyway_confirm || 'Play today anyway?')) return;
+                await fetch('/calendar/play_anyway', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ on })
+                });
+                updateStatusBar();
+                if (window.reloadCalendar) window.reloadCalendar();
+            });
+        }
+    }
 })();
 
 // 24-hour time picker: the browser's own time field follows the computer's

@@ -20,7 +20,8 @@ import pygame
 import os
 from datetime import datetime, timedelta
 import json
-from models import db, Schedule, ScheduleList
+from models import db, Schedule, ScheduleList, SchoolYear, CalendarEntry
+import school_calendar as cal
 from auth import login_required, init_credentials, check_credentials, set_credentials
 
 # Configure logging
@@ -198,19 +199,25 @@ class SimpleScheduler:
                     except Exception as e:
                         logger.error(f"Could not delete old one-off schedules: {e}")
 
-                # Weekly schedules of the active list
-                active_list = ScheduleList.query.filter_by(is_active=True).first()
+                # Weekly schedules: the school calendar decides which list
+                # plays today and as which weekday (or that nothing plays)
+                plan = cal.day_plan(now.date())
+                weekly_list_id = plan['list_id']
+                if plan['silent']:
+                    # still look at the active list, to log what is skipped
+                    active_list = ScheduleList.query.filter_by(is_active=True).first()
+                    weekly_list_id = active_list.id if active_list else None
                 schedules = []
-                if active_list:
+                if weekly_list_id:
                     schedules = self.Schedule.query.filter_by(
-                        schedule_list_id=active_list.id,
+                        schedule_list_id=weekly_list_id,
                         is_muted=False
                     ).filter((self.Schedule.run_date.is_(None)) | (self.Schedule.run_date == '')).all()
                 # One-off schedules for today play whatever list is active
                 schedules += self.Schedule.query.filter_by(run_date=today, is_muted=False).all()
 
                 current_time = now.strftime('%H:%M')
-                current_day = now.weekday()  # 0=Monday, 6=Sunday
+                current_day = plan['weekday']  # 0=Monday; a Saturday workday plays e.g. as Monday
                 
                 logger.debug(f"Checking {len(schedules)} schedules for {current_time}")
                 
@@ -238,6 +245,12 @@ class SimpleScheduler:
                     
                     # Mark as executed for this minute IMMEDIATELY (before starting thread)
                     self.executed_this_minute.add(schedule.id)
+
+                    # School calendar: holiday / outside the school year
+                    if plan['silent'] and not schedule.run_date:
+                        why = plan['reason'] + (f" ({plan['note']})" if plan['note'] else '')
+                        logger.info(f"⏭  Skipped schedule {schedule.id} at {current_time}: calendar - {why}")
+                        continue
 
                     # Global switches: "mute everything" / "pause bells"
                     if switch_state('mute_all')['active']:
@@ -1268,50 +1281,237 @@ def get_schedules():
     one_offs = sorted(one_off_schedules(), key=lambda s: (s.run_date, s.time))
     return jsonify([schedule.to_dict() for schedule in schedules + one_offs])
 
+def next_planned_run(now=None, days_ahead=400):
+    """The next schedule that will really play, following the school calendar
+    (holidays, Saturday workdays, other lists) and one-off schedules.
+    Returns (datetime, schedule) or (None, None)."""
+    now = now or datetime.now()
+    years = SchoolYear.query.all()
+    entries = CalendarEntry.query.all()
+    lists = {l.id: l for l in ScheduleList.query.all()}
+    active = next((l for l in lists.values() if l.is_active), None)
+    play_anyway = cal.play_anyway_today()
+
+    best = (None, None)
+    for s in one_off_schedules():
+        if s.is_muted:
+            continue
+        when = s.one_off_datetime()
+        if when and when > now and (best[0] is None or when < best[0]):
+            best = (when, s)
+
+    weekly = {}
+    for s in Schedule.query.filter_by(is_muted=False).filter(
+            (Schedule.run_date.is_(None)) | (Schedule.run_date == '')).all():
+        weekly.setdefault(s.schedule_list_id, []).append(s)
+
+    for i in range(days_ahead):
+        day = now.date() + timedelta(days=i)
+        if best[0] is not None and day > best[0].date():
+            break
+        plan = cal.day_plan(day, years, entries, lists, active, play_anyway)
+        if plan['silent']:
+            continue
+        found = None
+        for s in weekly.get(plan['list_id'], []):
+            flags = [s.monday, s.tuesday, s.wednesday, s.thursday, s.friday, s.saturday, s.sunday]
+            if not flags[plan['weekday']] or not is_valid_time(s.time or ''):
+                continue
+            h, m = map(int, s.time.split(':'))
+            when = datetime(day.year, day.month, day.day, h, m)
+            if when <= now:
+                continue
+            if found is None or when < found[0]:
+                found = (when, s)
+        if found:
+            if best[0] is None or found[0] < best[0]:
+                best = found
+            break
+    return best
+
+
 @app.route('/status', methods=['GET'])
 @login_required
 def get_status():
-    """Data for the status bar: audio output, next bell, active list."""
+    """Data for the status bar: audio output, next bell, today's plan."""
     active_list = ScheduleList.query.filter_by(is_active=True).first()
     next_item = None
-    if active_list:
-        schedules = Schedule.query.filter_by(schedule_list_id=active_list.id, is_muted=False).all()
-    else:
-        schedules = []
-    schedules += [s for s in one_off_schedules() if not s.is_muted]
-    if schedules:
-        best = None
-        for s in schedules:
-            try:
-                run = s.next_run_time()
-            except Exception:
-                continue  # a broken entry must not break the status bar
-            if run and (best is None or run < best[0]):
-                best = (run, s)
-        if best:
-            run_at = datetime.fromisoformat(best[0])
-            s = best[1]
-            if s.schedule_type == 'playlist':
-                label = os.path.basename(s.folder_path or '')
-            else:
-                label = os.path.splitext(s.filename or '')[0]
-            next_item = {
-                'time': run_at.strftime('%H:%M'),
-                'date': run_at.strftime('%Y-%m-%d'),
-                'today': run_at.date() == datetime.now().date(),
-                'weekday': run_at.weekday(),
-                'label': label,
-                'type': s.schedule_type or 'single_file',
-                'kind': s.effective_kind,
-            }
+    try:
+        run_at, s = next_planned_run()
+    except Exception as e:
+        logger.error(f"Could not work out the next schedule: {e}", exc_info=True)
+        run_at, s = None, None
+    if run_at:
+        if s.schedule_type == 'playlist':
+            label = os.path.basename(s.folder_path or '')
+        else:
+            label = os.path.splitext(s.filename or '')[0]
+        next_item = {
+            'time': run_at.strftime('%H:%M'),
+            'date': run_at.strftime('%Y-%m-%d'),
+            'today': run_at.date() == datetime.now().date(),
+            'weekday': run_at.weekday(),
+            'label': label,
+            'type': s.schedule_type or 'single_file',
+            'kind': s.effective_kind,
+        }
+    today = cal.day_plan(datetime.now().date())
     return jsonify({
         'audio': get_audio_output_status(),
         'next': next_item,
-        'active_list': active_list.name if active_list else None,
+        'active_list': today.get('list_name') or (active_list.name if active_list else None),
+        'today': today,
+        'year_warning': cal.year_warning(),
         'server_time': datetime.now().strftime('%H:%M'),
         'now_playing': audio_engine.now_playing(),
         'switches': {name: switch_state(name) for name in SWITCH_NAMES},
     })
+
+# ------------------------------------------------------------ school calendar
+@app.route('/calendar')
+@login_required
+def calendar_page():
+    current_lang = session.get('lang', 'en')
+    translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
+    js_translations = json.dumps({
+        'calendar': translations.get('calendar', {}),
+        'days_list': translations.get('schedule', {}).get('days_list', {}),
+    })
+    return render_template('calendar.html', translations=translations,
+                           current_lang=current_lang, js_translations=js_translations)
+
+
+def _date_arg(value):
+    try:
+        return cal.parse_date(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@app.route('/calendar/data', methods=['GET'])
+@login_required
+def calendar_data():
+    """School years, entries and the plan of every day between from and to."""
+    start = _date_arg(request.args.get('from'))
+    end = _date_arg(request.args.get('to'))
+    if not start or not end or end < start or (end - start).days > 62:
+        return jsonify({'success': False, 'error': 'Invalid date range'}), 400
+    years = SchoolYear.query.order_by(SchoolYear.start_date).all()
+    entries = CalendarEntry.query.order_by(CalendarEntry.start_date).all()
+    lists = {l.id: l for l in ScheduleList.query.all()}
+    active = next((l for l in lists.values() if l.is_active), None)
+    play_anyway = cal.play_anyway_today()
+    days = {}
+    d = start
+    while d <= end:
+        days[d.isoformat()] = cal.day_plan(d, years, entries, lists, active, play_anyway)
+        d += timedelta(days=1)
+    return jsonify({
+        'success': True,
+        'years': [y.to_dict() for y in years],
+        'entries': [e.to_dict() for e in entries
+                    if e.end_date >= start.isoformat() and e.start_date <= end.isoformat()],
+        'lists': [{'id': l.id, 'name': l.name, 'is_active': l.is_active} for l in lists.values()],
+        'days': days,
+        'today': date_today_iso(),
+        'year_warning': cal.year_warning(),
+    })
+
+
+def date_today_iso():
+    return datetime.now().date().isoformat()
+
+
+@app.route('/calendar/years', methods=['POST'])
+@login_required
+def calendar_add_year():
+    data = request.get_json(silent=True) or {}
+    start, end = _date_arg(data.get('start')), _date_arg(data.get('end'))
+    if not start or not end:
+        return jsonify({'success': False, 'error': 'Invalid date'}), 400
+    if end <= start or (end - start).days > 400:
+        return jsonify({'success': False, 'error': 'The last day must be after the first day (within a year)'}), 400
+    for y in SchoolYear.query.all():
+        if not (end.isoformat() < y.start_date or start.isoformat() > y.end_date):
+            return jsonify({'success': False, 'error': 'It overlaps another school year'}), 400
+    db.session.add(SchoolYear(start_date=start.isoformat(), end_date=end.isoformat()))
+    db.session.commit()
+    added = cal.add_public_holidays(start, end) if data.get('holidays', True) else 0
+    logger.info(f"📅 School year added: {start} - {end}, {added} public holidays added "
+                f"(by {session.get('username')})")
+    return jsonify({'success': True, 'holidays_added': added})
+
+
+@app.route('/calendar/years/<int:year_id>', methods=['DELETE'])
+@login_required
+def calendar_delete_year(year_id):
+    y = db.session.get(SchoolYear, year_id) or abort(404)
+    # the automatically added public holidays of that year go too
+    for e in CalendarEntry.query.filter_by(auto=True).all():
+        if y.start_date <= e.start_date <= y.end_date:
+            db.session.delete(e)
+    logger.info(f"📅 School year deleted: {y.start_date} - {y.end_date} (by {session.get('username')})")
+    db.session.delete(y)
+    db.session.commit()
+    return jsonify({'success': True})
+
+
+@app.route('/calendar/entries', methods=['POST'])
+@login_required
+def calendar_save_entry():
+    """Create (no id) or change (with id) a calendar entry."""
+    data = request.get_json(silent=True) or {}
+    kind = data.get('kind')
+    start, end = _date_arg(data.get('start')), _date_arg(data.get('end') or data.get('start'))
+    if kind not in cal.KINDS:
+        return jsonify({'success': False, 'error': 'Invalid type'}), 400
+    if not start or not end or end < start:
+        return jsonify({'success': False, 'error': 'Invalid date'}), 400
+    if (end - start).days > 366:
+        return jsonify({'success': False, 'error': 'Too long'}), 400
+    note = str(data.get('note') or '').strip()[:200]
+    weekday = list_id = None
+    if kind == 'workday':
+        weekday = data.get('weekday', 0)
+        if not isinstance(weekday, int) or isinstance(weekday, bool) or not 0 <= weekday <= 4:
+            return jsonify({'success': False, 'error': 'Invalid weekday'}), 400
+    if kind == 'other_list':
+        list_id = data.get('list_id')
+        if not isinstance(list_id, int) or not db.session.get(ScheduleList, list_id):
+            return jsonify({'success': False, 'error': 'Choose a schedule'}), 400
+    if data.get('id'):
+        entry = db.session.get(CalendarEntry, data.get('id')) or abort(404)
+    else:
+        entry = CalendarEntry()
+        db.session.add(entry)
+    entry.kind, entry.start_date, entry.end_date = kind, start.isoformat(), end.isoformat()
+    entry.note, entry.weekday, entry.list_id = note, weekday, list_id
+    entry.auto = False
+    db.session.commit()
+    logger.info(f"📅 Calendar entry saved: {kind} {start} - {end} {note!r} (by {session.get('username')})")
+    return jsonify({'success': True, 'entry': entry.to_dict()})
+
+
+@app.route('/calendar/entries/<int:entry_id>', methods=['DELETE'])
+@login_required
+def calendar_delete_entry(entry_id):
+    entry = db.session.get(CalendarEntry, entry_id) or abort(404)
+    logger.info(f"📅 Calendar entry deleted: {entry.kind} {entry.start_date} - {entry.end_date} "
+                f"{entry.note!r} (by {session.get('username')})")
+    db.session.delete(entry)
+    db.session.commit()
+    return jsonify({'success': True})
+
+
+@app.route('/calendar/play_anyway', methods=['POST'])
+@login_required
+def calendar_play_anyway():
+    """"Play today anyway" on a holiday; switches itself off at midnight."""
+    on = bool((request.get_json(silent=True) or {}).get('on'))
+    cal.set_play_anyway(on)
+    logger.info(f"📅 Play today anyway: {'ON' if on else 'off'} (by {session.get('username')})")
+    return jsonify({'success': True, 'today': cal.day_plan(datetime.now().date())})
+
 
 @app.route('/switches/<name>', methods=['POST'])
 @login_required

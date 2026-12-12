@@ -139,3 +139,38 @@ class AppSetting(db.Model):
     __tablename__ = 'app_setting'
     key = db.Column(db.String(50), primary_key=True)
     value = db.Column(db.String(500), nullable=True)
+
+
+class SchoolYear(db.Model):
+    """A school year (first and last day). When at least one is set, nothing
+    plays on days outside every school year (e.g. summer holiday)."""
+    __tablename__ = 'school_year'
+    id = db.Column(db.Integer, primary_key=True)
+    start_date = db.Column(db.String(10), nullable=False)  # YYYY-MM-DD
+    end_date = db.Column(db.String(10), nullable=False)
+
+    def to_dict(self):
+        return {'id': self.id, 'start': self.start_date, 'end': self.end_date}
+
+
+class CalendarEntry(db.Model):
+    """A day or a range of days that differs from the normal weeks.
+
+    kind: 'holiday'   - nothing plays (school holiday, public holiday)
+          'workday'   - a (Saturday) school day: plays like the given weekday
+          'other_list'- plays another schedule list (e.g. shortened lessons)
+    """
+    __tablename__ = 'calendar_entry'
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(20), nullable=False)
+    start_date = db.Column(db.String(10), nullable=False)
+    end_date = db.Column(db.String(10), nullable=False)
+    note = db.Column(db.String(200), nullable=True)
+    weekday = db.Column(db.Integer, nullable=True)       # for 'workday', 0 = Monday
+    list_id = db.Column(db.Integer, nullable=True)        # for 'other_list'
+    auto = db.Column(db.Boolean, default=False)           # added automatically (public holiday)
+
+    def to_dict(self):
+        return {'id': self.id, 'kind': self.kind, 'start': self.start_date, 'end': self.end_date,
+                'note': self.note or '', 'weekday': self.weekday, 'list_id': self.list_id,
+                'auto': bool(self.auto)}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% set c = translations.calendar if translations.calendar else {} %}
+
+{% block content %}
+<div class="container calendar-page">
+    <div class="schedule-section cal-month">
+        <div class="cal-head">
+            <button type="button" class="btn cal-nav" id="calPrev" aria-label="‹">‹</button>
+            <h2 id="calTitle"></h2>
+            <button type="button" class="btn cal-nav" id="calNext" aria-label="›">›</button>
+            <button type="button" class="btn cal-small" id="calToday">{{ c.today_btn }}</button>
+            <button type="button" class="btn cal-small cal-new" id="calNew">{{ c.new }}</button>
+        </div>
+        <div class="cal-legend">
+            <span><i class="lg d-normal"></i>{{ c.normal }}</span>
+            <span><i class="lg d-holiday"></i>{{ c.holiday }}</span>
+            <span><i class="lg d-workday"></i>{{ c.workday }}</span>
+            <span><i class="lg d-other"></i>{{ c.other_list }}</span>
+            <span><i class="lg d-outside"></i>{{ c.outside_year }}</span>
+            <span><i class="lg d-weekend"></i>{{ c.weekend }}</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="schedule-section cal-years">
+        <h2>{{ c.years }}</h2>
+        <div id="yearList" class="year-list"></div>
+        <div class="form-row year-form">
+            <div class="form-group">
+                <label for="yearStart">{{ c.first_day }}</label>
+                <input type="date" id="yearStart" class="date-input">
+            </div>
+            <div class="form-group">
+                <label for="yearEnd">{{ c.last_day }}</label>
+                <input type="date" id="yearEnd" class="date-input">
+            </div>
+            <div class="form-group year-actions">
+                <label class="checkbox-label"><input type="checkbox" id="yearHolidays" checked> {{ c.add_holidays }}</label>
+                <button type="button" class="btn cal-small cal-new" id="addYearBtn">{{ c.add_year }}</button>
+            </div>
+        </div>
+        <p class="kind-help" id="yearHelp"></p>
+    </div>
+</div>
+
+<div id="entryModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box entry-modal">
+        <h3 id="entryModalTitle"></h3>
+        <div id="dayInfo" class="day-info"></div>
+        <div id="dayEntries" class="day-entries"></div>
+        <div id="entryForm">
+            <h4 id="entryFormTitle"></h4>
+            <p class="entry-label">{{ c.kind }}</p>
+            <label class="switch-opt"><input type="radio" name="entryKind" value="holiday"> 🏖 {{ c.kind_holiday }}</label>
+            <label class="switch-opt"><input type="radio" name="entryKind" value="workday"> 🏫 {{ c.kind_workday }}</label>
+            <label class="switch-opt"><input type="radio" name="entryKind" value="other_list"> 🔀 {{ c.kind_other }}</label>
+            <div class="form-row entry-fields">
+                <div class="form-group">
+                    <label for="entryStart">{{ c.from }}</label>
+                    <input type="date" id="entryStart" class="date-input">
+                </div>
+                <div class="form-group">
+                    <label for="entryEnd">{{ c.to }}</label>
+                    <input type="date" id="entryEnd" class="date-input">
+                </div>
+                <div class="form-group" id="entryWeekdayRow">
+                    <label for="entryWeekday">{{ c.as_weekday }}</label>
+                    <select id="entryWeekday" class="entry-select">
+                        {% set dl = translations.schedule.days_list %}
+                        <option value="0">{{ dl.monday }}</option>
+                        <option value="1">{{ dl.tuesday }}</option>
+                        <option value="2">{{ dl.wednesday }}</option>
+                        <option value="3">{{ dl.thursday }}</option>
+                        <option value="4">{{ dl.friday }}</option>
+                    </select>
+                </div>
+                <div class="form-group" id="entryListRow">
+                    <label for="entryList">{{ c.which_list }}</label>
+                    <select id="entryList" class="entry-select"></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="entryNote">{{ c.note }}</label>
+                <input type="text" id="entryNote" maxlength="200" placeholder="{{ c.note_ph }}">
+            </div>
+            <input type="hidden" id="entryId">
+        </div>
+        <div class="modal-actions">
+            <button type="button" id="entrySave" class="auth-button">{{ c.save }}</button>
+            <button type="button" id="entryCancel" class="auth-button">{{ c.cancel }}</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/calendar.js"></script>
+{% endblock %}

@@ -18,6 +18,7 @@
             </div>
             <nav class="nav-links">
                 <a href="/" {% if request.endpoint == 'index' %}class="active"{% endif %}>{{ translations.navigation.dashboard }}</a>
+                <a href="/calendar" {% if request.endpoint == 'calendar_page' %}class="active"{% endif %}>{{ translations.navigation.calendar or 'Calendar' }}</a>
                 <a href="/settings" {% if request.endpoint == 'settings' %}class="active"{% endif %}>{{ translations.navigation.settings }}</a>
                 <div id="realtimeClock" class="realtime-clock" aria-label="Current time"></div>
                 <div class="language-selector">
