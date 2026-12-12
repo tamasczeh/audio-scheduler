@@ -1782,3 +1782,7 @@ tr.muted td {
 .workdays-toggle { font-weight: 700; margin-right: 0.8rem; padding-right: 0.8rem; border-right: 1px solid #ccc; }
 .sched-label { font-size: 0.8rem; color: #607d8b; font-weight: 600; margin-top: 0.15rem; }
 .label-group input { min-width: 16rem; padding: 0.35rem 0.6rem; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.file-pick { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border: 2px dashed #ddd; border-radius: 8px; background: #f8f9fc; }
+.file-pick-btn { cursor: pointer; margin: 0; font-weight: 600; }
+.file-pick-name { color: #555; }

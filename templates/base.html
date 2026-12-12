@@ -17,9 +17,11 @@
                 <span>{{ translations.title if translations and translations.title else 'Audio Scheduler' }}</span>
             </div>
             <nav class="nav-links">
+                {% if session.get('logged_in') %}
                 <a href="/" {% if request.endpoint == 'index' %}class="active"{% endif %}>{{ translations.navigation.dashboard }}</a>
                 <a href="/calendar" {% if request.endpoint == 'calendar_page' %}class="active"{% endif %}>{{ translations.navigation.calendar or 'Calendar' }}</a>
                 <a href="/settings" {% if request.endpoint == 'settings' %}class="active"{% endif %}>{{ translations.navigation.settings }}</a>
+                {% endif %}
                 <div id="realtimeClock" class="realtime-clock" aria-label="Current time"></div>
                 <div class="language-selector">
                     <button onclick="toggleLanguageMenu()" class="lang-btn">
@@ -35,7 +37,9 @@
                         </a>
                     </div>
                 </div>
+                {% if session.get('logged_in') %}
                 <a href="/logout" title="{{ translations.navigation.logout }}"><i class="fas fa-sign-out-alt"></i></a>
+                {% endif %}
             </nav>
         </div>
     </header>

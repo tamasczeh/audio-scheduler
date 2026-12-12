@@ -10,7 +10,10 @@
                 "message": "Invalid username or password",
                 "server_error": "An error occurred. Please try again",
                 "ok": "OK"
-            }
+            },
+            "username_ph": "Username",
+            "password_ph": "Password",
+            "required": "Enter the username and the password."
         },
         "navigation": {
             "dashboard": "Dashboard",
@@ -21,10 +24,10 @@
         },
         "settings": {
             "title": "Settings",
-            "new_username": "New Username",
-            "current_password": "Current Password",
+            "new_username": "Username",
+            "current_password": "Current password (to confirm)",
             "new_password": "New Password",
-            "confirm_password": "Confirm Password",
+            "confirm_password": "New password again",
             "save_button": "Save Changes",
             "password_mismatch": "New passwords do not match",
             "update_success": "Settings updated successfully",
@@ -77,12 +80,22 @@
                 "url": "Address:",
                 "note": "Devices must be on the same local network and the firewall must allow port 5000.",
                 "loading": "Loading…"
-            }
+            },
+            "account": "Login details",
+            "account_help": "Change the name and password used to log in (there is one user at the moment). Enter the current password to confirm the change.",
+            "username_ph": "Username",
+            "current_ph": "Your current password",
+            "new_ph": "Leave empty to keep it",
+            "confirm_ph": "The new password again",
+            "need_current": "Enter the current password to confirm.",
+            "need_username": "Enter a username."
         },
         "upload": {
             "title": "Upload Audio File",
             "choose_file": "Choose audio file to upload",
-            "button": "Upload"
+            "button": "Upload",
+            "pick": "Choose file…",
+            "none": "No file chosen"
         },
         "schedule": {
             "title": "Schedule Audio",
@@ -453,7 +466,10 @@
                 "message": "Érvénytelen felhasználónév vagy jelszó",
                 "server_error": "Hiba történt. Kérjük, próbálja újra",
                 "ok": "OK"
-            }
+            },
+            "username_ph": "Felhasználónév",
+            "password_ph": "Jelszó",
+            "required": "Add meg a felhasználónevet és a jelszót."
         },
         "navigation": {
             "dashboard": "Vezérlőpult",
@@ -464,10 +480,10 @@
         },
         "settings": {
             "title": "Beállítások",
-            "new_username": "Új felhasználónév",
-            "current_password": "Jelenlegi jelszó",
+            "new_username": "Felhasználónév",
+            "current_password": "Jelenlegi jelszó (jóváhagyáshoz)",
             "new_password": "Új jelszó",
-            "confirm_password": "Jelszó megerősítése",
+            "confirm_password": "Új jelszó még egyszer",
             "save_button": "Módosítások mentése",
             "password_mismatch": "Az új jelszavak nem egyeznek",
             "update_success": "Beállítások sikeresen frissítve",
@@ -520,12 +536,22 @@
                 "url": "Cím:",
                 "note": "A gépeknek ugyanazon a helyi hálózaton kell lenniük, és a tűzfalnak engedélyeznie kell az 5000-es portot.",
                 "loading": "Betöltés…"
-            }
+            },
+            "account": "Bejelentkezési adatok",
+            "account_help": "Itt módosíthatod a bejelentkezéshez használt nevet és jelszót (jelenleg egy felhasználó van). A módosítás jóváhagyásához add meg a jelenlegi jelszót.",
+            "username_ph": "Felhasználónév",
+            "current_ph": "A mostani jelszavad",
+            "new_ph": "Hagyd üresen, ha nem változik",
+            "confirm_ph": "Az új jelszó még egyszer",
+            "need_current": "A módosításhoz add meg a jelenlegi jelszót.",
+            "need_username": "Add meg a felhasználónevet."
         },
         "upload": {
             "title": "Hangfájl feltöltése",
-            "choose_file": "Válasszon hangfájlt a feltöltéshez",
-            "button": "Feltöltés"
+            "choose_file": "Válassz hangfájlt a feltöltéshez",
+            "button": "Feltöltés",
+            "pick": "Fájl kiválasztása…",
+            "none": "Nincs kiválasztva fájl"
         },
         "schedule": {
             "title": "Hangfájl ütemezése",
@@ -949,7 +975,9 @@
             "Unable to determine IP": "Nem sikerült megállapítani az IP-címet.",
             "Unknown language": "Ismeretlen nyelv.",
             "Volume must be 0.0-1.0": "A hangerő 0 és 100% között lehet.",
-            "Volume must be between 0.0 and 1.0": "A hangerő 0 és 100% között lehet."
+            "Volume must be between 0.0 and 1.0": "A hangerő 0 és 100% között lehet.",
+            "Username is required": "Add meg a felhasználónevet.",
+            "The new password is too short (at least 4 characters)": "Az új jelszó túl rövid (legalább 4 karakter)."
         },
         "days_ui": {
             "workdays": "Munkanapok (H–P)",

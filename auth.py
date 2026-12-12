@@ -46,9 +46,11 @@ def set_credentials(username, password):
         'username': username,
         'password': hashed.hex()  # Convert bytes to hex string for JSON storage
     }
-    with open(CREDENTIALS_FILE, 'w') as f:
+    # only the program's own user may read the password hash
+    fd = os.open(CREDENTIALS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
         json.dump(credentials, f)
-    print(f"Credentials saved: {credentials}")  # Debug log
+    os.chmod(CREDENTIALS_FILE, 0o600)
 
 def check_credentials(username, password):
     """Check if credentials are valid"""
@@ -60,11 +62,9 @@ def check_credentials(username, password):
             
         with open(CREDENTIALS_FILE, 'rb') as f:
             content = f.read().decode('utf-8')
-            print(f"Read credentials file: {content}") # Debug log
             credentials = json.loads(content)
             stored_username = credentials['username']
             stored_password = bytes.fromhex(credentials['password']) # Convert from hex string
-            print(f"Stored username: {stored_username}") # Debug log
             return (username == stored_username and 
                     verify_password(stored_password, password))
     except:

@@ -1744,3 +1744,15 @@ function syncWorkdayBoxes() {
 }
 
 document.addEventListener('DOMContentLoaded', setupWorkdayBoxes);
+
+// Own "Choose file" button for the upload (the browser's own control shows
+// its texts in the browser's language, e.g. "Choose File / No file chosen")
+document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('audioFile');
+    const name = document.getElementById('audioFileName');
+    if (!input || !name) return;
+    const empty = name.textContent;
+    input.addEventListener('change', () => {
+        name.textContent = input.files && input.files[0] ? input.files[0].name : empty;
+    });
+});

@@ -8,13 +8,15 @@
             {{ translations.settings.title }}
         </h2>
         
-        <form id="settingsForm" class="settings-form" onsubmit="return handleSettingsUpdate(event)">
+        <h3 class="export-title"><i class="fas fa-user-lock"></i> {{ translations.settings.account }}</h3>
+        <p class="kind-help">{{ translations.settings.account_help }}</p>
+        <form id="settingsForm" class="settings-form" novalidate onsubmit="return handleSettingsUpdate(event)">
             <div class="form-group">
                 <label for="newUsername">
                     <i class="fas fa-user"></i>
                     {{ translations.settings.new_username }}
                 </label>
-                <input type="text" id="newUsername" name="newUsername" placeholder="Enter new username" required>
+                <input type="text" id="newUsername" name="newUsername" placeholder="{{ translations.settings.username_ph }}" value="{{ username }}" autocomplete="username" required>
             </div>
             
             <div class="form-group">
@@ -22,7 +24,7 @@
                     <i class="fas fa-lock"></i>
                     {{ translations.settings.current_password }}
                 </label>
-                <input type="password" id="currentPassword" name="currentPassword" placeholder="Enter current password to confirm changes" required>
+                <input type="password" id="currentPassword" name="currentPassword" placeholder="{{ translations.settings.current_ph }}" autocomplete="current-password" required>
             </div>
             
             <div class="form-group">
@@ -30,7 +32,7 @@
                     <i class="fas fa-key"></i>
                     {{ translations.settings.new_password }}
                 </label>
-                <input type="password" id="newPassword" name="newPassword" placeholder="Leave empty to keep current password">
+                <input type="password" id="newPassword" name="newPassword" placeholder="{{ translations.settings.new_ph }}" autocomplete="new-password">
             </div>
             
             <div class="form-group">
@@ -38,7 +40,7 @@
                     <i class="fas fa-key"></i>
                     {{ translations.settings.confirm_password }}
                 </label>
-                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm new password">
+                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="{{ translations.settings.confirm_ph }}" autocomplete="new-password">
             </div>
             
             <button type="submit" class="settings-button btn-primary">
@@ -220,6 +222,11 @@
         
         errorDiv.style.display = 'none';
         successDiv.style.display = 'none';
+        if (!newUsername.trim() || !currentPassword) {
+            errorDiv.textContent = !newUsername.trim() ? {{ translations.settings.need_username|tojson }} : {{ translations.settings.need_current|tojson }};
+            errorDiv.style.display = 'block';
+            return false;
+        }
 
         if (newPassword && newPassword !== confirmPassword) {
             errorDiv.textContent = '{{ translations.settings.password_mismatch }}';
@@ -251,7 +258,7 @@
                     }, 2000);
                 }
             } else {
-                errorDiv.textContent = data.error || '{{ translations.settings.update_error }}';
+                errorDiv.textContent = data.error ? trMsg(data.error) : '{{ translations.settings.update_error }}';
                 errorDiv.style.display = 'block';
             }
         } catch (error) {

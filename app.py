@@ -749,15 +749,20 @@ def settings():
                            translations=translations,
                            current_lang=current_lang,
                            default_lang=default_lang(),
+                           username=session.get('username', ''),
                            js_translations=js_translations)
 
 @app.route('/settings/update', methods=['POST'])
 @login_required
 def update_settings():
-    data = request.get_json()
-    new_username = data.get('newUsername')
-    current_password = data.get('currentPassword')
-    new_password = data.get('newPassword')
+    data = request.get_json(silent=True) or {}
+    new_username = str(data.get('newUsername') or '').strip()
+    current_password = data.get('currentPassword') or ''
+    new_password = data.get('newPassword') or ''
+    if not new_username:
+        return jsonify({'success': False, 'error': 'Username is required'})
+    if new_password and len(new_password) < 4:
+        return jsonify({'success': False, 'error': 'The new password is too short (at least 4 characters)'})
 
     # Verify current password
     if not check_credentials(session.get('username'), current_password):
