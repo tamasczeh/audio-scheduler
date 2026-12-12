@@ -336,7 +336,15 @@
             "no_entries": "No entry for this day.",
             "plays": "Plays: {list}",
             "silent": "Nothing plays",
-            "play_anyway_on": "playing anyway today"
+            "play_anyway_on": "playing anyway today",
+            "howto_title": "How to use it",
+            "howto": [
+                "Enter the first and last school day of the year. Public holidays (e.g. 23 October) are added automatically.",
+                "Click a day in the calendar to add school breaks, Saturday school days and days with shortened lessons. For a break of several days give its first and last day.",
+                "On every other school day the schedule that is active on the dashboard plays, as before."
+            ],
+            "today_outside_confirm": "Note: today ({d}) is not inside this school year, so nothing will play from today until the year starts. Add this school year anyway?",
+            "next_year_hint": "Add the next school year"
         },
         "builder": {
             "title": "Schedule builder",
@@ -721,7 +729,15 @@
             "no_entries": "Erre a napra nincs bejegyzés.",
             "plays": "Szól: {list}",
             "silent": "Nem szól semmi",
-            "play_anyway_on": "ma mégis szól"
+            "play_anyway_on": "ma mégis szól",
+            "howto_title": "Hogyan használd?",
+            "howto": [
+                "Add meg a tanév első és utolsó tanítási napját. A munkaszüneti napok (pl. október 23.) maguktól bekerülnek.",
+                "Kattints a naptárban egy napra, és vedd fel a szüneteket (őszi, téli, tavaszi), a szombati munkanapokat és a rövidített órás napokat. Több napos szünetnél add meg az első és az utolsó napot.",
+                "Minden más tanítási napon a Vezérlőpulton aktív csengetési rend szól, ahogy eddig."
+            ],
+            "today_outside_confirm": "Figyelem: a mai nap ({d}) nem esik bele ebbe a tanévbe, ezért ma és a tanév kezdetéig nem fog szólni semmi. Biztosan ezt a tanévet adod meg?",
+            "next_year_hint": "Következő tanév felvétele"
         },
         "builder": {
             "title": "Csengetési rend készítő",

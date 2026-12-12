@@ -3,25 +3,10 @@
 
 {% block content %}
 <div class="container calendar-page">
-    <div class="schedule-section cal-month">
-        <div class="cal-head">
-            <button type="button" class="btn cal-nav" id="calPrev" aria-label="‹">‹</button>
-            <h2 id="calTitle"></h2>
-            <button type="button" class="btn cal-nav" id="calNext" aria-label="›">›</button>
-            <button type="button" class="btn cal-small" id="calToday">{{ c.today_btn }}</button>
-            <button type="button" class="btn cal-small cal-new" id="calNew">{{ c.new }}</button>
-        </div>
-        <div class="cal-legend">
-            <span><i class="lg d-normal"></i>{{ c.normal }}</span>
-            <span><i class="lg d-holiday"></i>{{ c.holiday }}</span>
-            <span><i class="lg d-workday"></i>{{ c.workday }}</span>
-            <span><i class="lg d-other"></i>{{ c.other_list }}</span>
-            <span><i class="lg d-outside"></i>{{ c.outside_year }}</span>
-            <span><i class="lg d-weekend"></i>{{ c.weekend }}</span>
-        </div>
-        <div class="cal-grid" id="calGrid"></div>
+    <div class="schedule-section cal-howto">
+        <h2>{{ c.howto_title }}</h2>
+        <ol>{% for step in c.howto %}<li>{{ step }}</li>{% endfor %}</ol>
     </div>
-
     <div class="schedule-section cal-years">
         <h2>{{ c.years }}</h2>
         <div id="yearList" class="year-list"></div>
@@ -40,6 +25,25 @@
             </div>
         </div>
         <p class="kind-help" id="yearHelp"></p>
+    </div>
+
+    <div class="schedule-section cal-month">
+        <div class="cal-head">
+            <button type="button" class="btn cal-nav" id="calPrev" aria-label="‹">‹</button>
+            <h2 id="calTitle"></h2>
+            <button type="button" class="btn cal-nav" id="calNext" aria-label="›">›</button>
+            <button type="button" class="btn cal-small" id="calToday">{{ c.today_btn }}</button>
+            <button type="button" class="btn cal-small cal-new" id="calNew">{{ c.new }}</button>
+        </div>
+        <div class="cal-legend">
+            <span><i class="lg d-normal"></i>{{ c.normal }}</span>
+            <span><i class="lg d-holiday"></i>{{ c.holiday }}</span>
+            <span><i class="lg d-workday"></i>{{ c.workday }}</span>
+            <span><i class="lg d-other"></i>{{ c.other_list }}</span>
+            <span><i class="lg d-outside"></i>{{ c.outside_year }}</span>
+            <span><i class="lg d-weekend"></i>{{ c.weekend }}</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
     </div>
 </div>
 

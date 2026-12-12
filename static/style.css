@@ -1754,3 +1754,6 @@ tr.muted td {
 .schedule-lists-header .builder-link { text-decoration: none; }
 .b-option select.entry-select { width: auto; min-width: 14rem; flex: 0 1 auto; }
 .b-option .b-num { flex: 0 0 auto; }
+.cal-howto ol { margin: 0.25rem 0 0 1.2rem; padding: 0; line-height: 1.5; color: #444; }
+.cal-howto li { margin-bottom: 0.3rem; }
+.cal-years h2, .cal-howto h2 { margin-top: 0; }

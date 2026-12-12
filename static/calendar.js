@@ -112,15 +112,17 @@
             box.appendChild(row);
         });
         document.getElementById('yearHelp').textContent = (data.years || []).length ? t.year_help : t.no_year_help;
-        // Suggest the next school year in the form
+        // Suggest a school year in the form: the current one if today is not
+        // covered yet, otherwise the one after the last
         const ys = document.getElementById('yearStart'), ye = document.getElementById('yearEnd');
-        if (!ys.value && !ye.value) {
-            const now = new Date();
-            const lastEnd = (data.years || []).map(y => y.end).sort().pop();
-            const sy = lastEnd ? parse(lastEnd).getFullYear() : (now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1);
-            ys.value = `${sy}-09-01`;
-            ye.value = `${sy + 1}-06-20`;
-        }
+        const today = data.today;
+        const covered = (data.years || []).some(y => y.start <= today && today <= y.end);
+        const lastEnd = (data.years || []).map(y => y.end).sort().pop();
+        const now = new Date();
+        let sy = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;  // from July: the coming year
+        if (covered && lastEnd) sy = parse(lastEnd).getFullYear();
+        ys.value = `${sy}-09-01`;
+        ye.value = `${sy + 1}-06-20`;
     }
 
     function refreshAll() {
@@ -236,14 +238,17 @@
 
     async function addYear() {
         const t = T();
+        const start = document.getElementById('yearStart').value, end = document.getElementById('yearEnd').value;
+        const today = data.today;
+        const covered = (data.years || []).some(y => y.start <= today && today <= y.end);
+        // Adding a later year while today is not in any school year silences today
+        if (!covered && start > today && !confirm((t.today_outside_confirm || '{d}').replace('{d}', fmt(today)))) return;
         try {
             const r = await api('/calendar/years', 'POST', {
                 start: document.getElementById('yearStart').value,
                 end: document.getElementById('yearEnd').value,
                 holidays: document.getElementById('yearHolidays').checked
             });
-            document.getElementById('yearStart').value = '';
-            document.getElementById('yearEnd').value = '';
             if (r.holidays_added) showMessageModal('', (t.holidays_added || '{n}').replace('{n}', r.holidays_added));
             refreshAll();
         } catch (e) { showMessageModal('', e.message); }
