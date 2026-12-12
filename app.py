@@ -261,7 +261,29 @@ app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///schedules.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.secret_key = 'your-secret-key-here'  # Required for session management
+
+def _load_or_create_secret_key():
+    """Return this installation's own random session key.
+
+    The key signs the login cookie, so it must not be a value from the public
+    source code. It is generated once and kept in instance/secret_key (which is
+    not tracked by git), so logins survive service restarts.
+    """
+    key_file = APP_ROOT.joinpath('instance', 'secret_key')
+    try:
+        key = key_file.read_text().strip()
+        if len(key) >= 32:
+            return key
+    except FileNotFoundError:
+        pass
+    key_file.parent.mkdir(exist_ok=True)
+    key = os.urandom(32).hex()
+    fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(key)
+    return key
+
+app.secret_key = _load_or_create_secret_key()  # Required for session management
 
 # Configure Flask's logging to be less verbose
 if not app.debug:
@@ -916,18 +938,46 @@ def index():
                            current_lang=current_lang,
                            js_translations=js_translations)
 
+ALLOWED_AUDIO_EXTENSIONS = {'.mp3', '.wav', '.ogg', '.m4a', '.flac'}
+
+def safe_audio_filename(name):
+    """Return a plain audio file name that stays inside the uploads folder, or None.
+
+    Accented (e.g. Hungarian) names are kept as they are; only directory parts,
+    hidden files and non-audio extensions are refused.
+    """
+    if not name or '\x00' in name:
+        return None
+    name = name.replace('\\', '/').split('/')[-1].strip()
+    if not name or name.startswith('.'):
+        return None
+    if os.path.splitext(name)[1].lower() not in ALLOWED_AUDIO_EXTENSIONS:
+        return None
+    return name
+
+def path_is_inside(path, folder):
+    """True if path (after resolving '..' and links) lies inside folder."""
+    folder = os.path.realpath(folder)
+    return os.path.commonpath([os.path.realpath(path), folder]) == folder
+
 @app.route('/upload', methods=['POST'])
+@login_required
 def upload_file():
     if 'audio' not in request.files:
         return jsonify({'error': 'No file part'}), 400
-    
+
     file = request.files['audio']
     if file.filename == '':
         return jsonify({'error': 'No selected file'}), 400
 
     if file:
-        filename = file.filename
+        filename = safe_audio_filename(file.filename)
+        if not filename:
+            logger.warning(f"Upload refused (not an allowed audio file name): {file.filename!r}")
+            return jsonify({'error': 'Only audio files (mp3, wav, ogg, m4a, flac) can be uploaded'}), 400
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        if not path_is_inside(file_path, app.config['UPLOAD_FOLDER']):
+            return jsonify({'error': 'Invalid file name'}), 400
         file.save(file_path)
         logger.info(f"Audio file uploaded successfully: {filename}")
         return jsonify({'success': True, 'filename': filename})
@@ -986,6 +1036,7 @@ def add_playlist_job_to_scheduler(schedule):
     return True
 
 @app.route('/schedule', methods=['POST'])
+@login_required
 def schedule_audio():
     data = request.json
     filename = data.get('filename')
@@ -993,6 +1044,10 @@ def schedule_audio():
     
     if not filename or not schedule_data:
         return jsonify({'error': 'Invalid schedule data'}), 400
+
+    # Only plain file names from the uploads folder may be scheduled
+    if safe_audio_filename(filename) != filename:
+        return jsonify({'error': 'Invalid file name'}), 400
 
     time = schedule_data.get('time')
     days = schedule_data.get('days', [])
@@ -1066,6 +1121,9 @@ def add_playlist_schedule():
         
         # Validate folder exists and has audio files
         full_folder_path = APP_ROOT.joinpath(folder_path)
+        # Playlists may only come from folders inside the playlists/ directory
+        if not path_is_inside(full_folder_path, APP_ROOT.joinpath('playlists')):
+            return jsonify({'error': 'Playlist folder not found'}), 400
         if not full_folder_path.exists() or not full_folder_path.is_dir():
             return jsonify({'error': 'Playlist folder not found'}), 400
         
@@ -1122,6 +1180,7 @@ def add_playlist_schedule():
         return jsonify({'error': f'Failed to add playlist schedule: {str(e)}'}), 500
 
 @app.route('/get_schedules', methods=['GET'])
+@login_required
 def get_schedules():
     # Get active schedule list
     active_list = ScheduleList.query.filter_by(is_active=True).first()
@@ -1172,6 +1231,7 @@ def get_playlist_folders():
         return jsonify({'error': f'Failed to get playlist folders: {str(e)}'}), 500
 
 @app.route('/delete_schedule/<int:schedule_id>', methods=['DELETE'])
+@login_required
 def delete_schedule(schedule_id):
     schedule = db.session.get(Schedule, schedule_id) or abort(404)
     schedule_info = f"ID:{schedule_id}, File:{schedule.filename if schedule.schedule_type != 'playlist' else schedule.folder_path}"
@@ -1187,6 +1247,7 @@ def delete_schedule(schedule_id):
     return jsonify({'success': True})
 
 @app.route('/update_schedule/<int:schedule_id>', methods=['POST'])
+@login_required
 def update_schedule(schedule_id):
     """Update an existing schedule's time and days, then refresh its job."""
     schedule = db.session.get(Schedule, schedule_id) or abort(404)

@@ -1,5 +1,5 @@
 from functools import wraps
-from flask import session, redirect, url_for
+from flask import session, redirect, url_for, request, jsonify
 import hashlib
 import os
 
@@ -75,6 +75,13 @@ def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if 'logged_in' not in session:
-            return redirect(url_for('login'))
+            # Browser page loads get redirected to the login page; API calls
+            # made from JavaScript (fetch) get a JSON 401 so the page can react.
+            wants_html = request.method == 'GET' and (
+                not request.accept_mimetypes or
+                request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html')
+            if wants_html:
+                return redirect(url_for('login'))
+            return jsonify({'success': False, 'error': 'Login required'}), 401
         return f(*args, **kwargs)
     return decorated_function

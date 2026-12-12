@@ -1,3 +1,16 @@
+// If the login has expired, the server answers API calls with 401:
+// send the user back to the login page instead of showing a confusing error.
+(function () {
+    const originalFetch = window.fetch;
+    window.fetch = async function (...args) {
+        const response = await originalFetch.apply(this, args);
+        if (response.status === 401) {
+            window.location.href = '/login';
+        }
+        return response;
+    };
+})();
+
 // Store uploaded files - declared in base.html template
 // let uploadedFiles = []; // Removed - declared in template
 let activeListId = null;
