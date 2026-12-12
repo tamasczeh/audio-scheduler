@@ -1827,3 +1827,13 @@ tr.muted td {
 .user-add > button { flex: 0 0 auto; }
 @media (max-width: 768px) { .user-add { flex-wrap: wrap; } }
 .user-add > select { flex: 0 0 7.5rem; }
+.help-page .schedule-section { max-width: 860px; margin: 0 auto; }
+.help-section { margin: 1.6rem 0 0.4rem; color: #2e7d32; font-size: 1.1rem; }
+.help-item { border-bottom: 1px solid #e5e5e5; }
+.help-item summary { cursor: pointer; padding: 0.6rem 0.2rem; font-weight: 600; list-style: none; }
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item summary::before { content: '▸'; display: inline-block; width: 1.2rem; color: #4caf50; transition: transform 0.15s; }
+.help-item[open] summary::before { transform: rotate(90deg); }
+.help-answer { padding: 0 0.4rem 0.8rem 1.6rem; color: #333; line-height: 1.5; }
+.help-answer p { margin: 0.35rem 0; }
+.help-answer p.help-bullet { margin: 0.15rem 0 0.15rem 0.6rem; }

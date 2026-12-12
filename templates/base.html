@@ -21,6 +21,7 @@
                 <a href="/" {% if request.endpoint == 'index' %}class="active"{% endif %}>{{ translations.navigation.dashboard }}</a>
 {% if session.get('role') == 'admin' %}                <a href="/calendar" {% if request.endpoint == 'calendar_page' %}class="active"{% endif %}>{{ translations.navigation.calendar or 'Calendar' }}</a>{% endif %}
                 <a href="/settings" {% if request.endpoint == 'settings' %}class="active"{% endif %}>{{ translations.navigation.settings }}</a>
+                <a href="/manual" {% if request.endpoint == 'manual' %}class="active"{% endif %}>{{ translations.navigation.help or 'Help' }}</a>
                 {% endif %}
                 <div id="realtimeClock" class="realtime-clock" aria-label="Current time"></div>
                 <div class="language-selector">

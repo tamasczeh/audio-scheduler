@@ -20,7 +20,8 @@
             "settings": "Settings",
             "github": "GitHub",
             "logout": "Logout",
-            "calendar": "Calendar"
+            "calendar": "Calendar",
+            "help": "Help"
         },
         "settings": {
             "title": "Settings",
@@ -504,6 +505,215 @@
             "muted": "muted",
             "missing": "missing sound file",
             "one_off": "one-off"
+        },
+        "help": {
+            "title": "Help",
+            "intro": "Click a question to see the answer.",
+            "admin_only": "admin only",
+            "sections": [
+                {
+                    "title": "Daily use",
+                    "admin": false,
+                    "items": [
+                        {
+                            "q": "What does the top bar show?",
+                            "a": [
+                                "\"Sound OK\" (green dot): the program can reach the sound card, bells will play. If it is red, check the cable and the amplifier – the program keeps retrying by itself.",
+                                "\"Next\": day, time and sound of the next bell. \"List\": the schedule list that plays today.",
+                                "While something plays, the \"Now playing\" row appears: you can stop it, turn it down or mute it. This only affects what plays now, not the saved schedules."
+                            ]
+                        },
+                        {
+                            "q": "What is the difference between \"Pause bells\" and \"Mute everything\"?",
+                            "a": [
+                                "Pause bells: bells do not ring, music (e.g. during breaks) still plays.",
+                                "Mute everything: nothing plays.",
+                                "For both you choose how long; afterwards they switch off by themselves. While on, the bar is purple. The switch is on the bell computer, so everybody sees the same state."
+                            ]
+                        },
+                        {
+                            "q": "How do I play a sound right now (e.g. for a fire drill)?",
+                            "a": [
+                                "Choose the sound and press \"🔊 On speakers\". It plays at once on the school's speakers, regardless of the switches.",
+                                "The ▶ button only previews: the sound plays on the computer running the browser, not on the speakers."
+                            ]
+                        },
+                        {
+                            "q": "What is \"Play today anyway\" for?",
+                            "a": [
+                                "If the calendar says there are no bells today but there is school, this makes today play the normal schedule. It is for today only; \"Undo\" reverts it."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Setting up bells",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "What does \"Type\": Bell or Music mean?",
+                            "a": [
+                                "It is the priority. A bell always wins: music stops for it and continues afterwards. \"Pause bells\" only stops Bell type sounds."
+                            ]
+                        },
+                        {
+                            "q": "\"Every week\" or \"Once, on a given day\"?",
+                            "a": [
+                                "Every week: plays on the chosen weekdays as part of the active list.",
+                                "Once: plays only on that date and time, whichever list is active. Past ones stay greyed for 30 days, then are deleted."
+                            ]
+                        },
+                        {
+                            "q": "What is the \"Name\" for?",
+                            "a": [
+                                "A short name such as \"Lesson 1 – start\", shown in the list only. Optional."
+                            ]
+                        },
+                        {
+                            "q": "What are schedule lists?",
+                            "a": [
+                                "A list is a full set of bells. One list is active (green tab) and plays. The calendar can make another list play on given days."
+                            ]
+                        },
+                        {
+                            "q": "How does the schedule builder work?",
+                            "a": [
+                                "Enter the first lesson's start, the number and length of lessons, the breaks and the sounds. The program works out all bells; check the preview before saving.",
+                                "By default it saves into a new list. Replacing in an existing list only replaces bells and keeps music. A backup is made first."
+                            ]
+                        },
+                        {
+                            "q": "How should I set the volume?",
+                            "a": [
+                                "The slider sets the volume relative to the sound file (100% = original). Set the building's overall volume on the amplifier."
+                            ]
+                        },
+                        {
+                            "q": "What does the red \"missing sound file\" mean?",
+                            "a": [
+                                "The sound file (or playlist folder) is not on the computer, so it will not play. Upload it again with the same name or edit the schedule. Clicking the red badge in the top bar shows these rows."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Calendar",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "Do I have to use the calendar?",
+                            "a": [
+                                "No. Without a school year the calendar is off and the active list plays every week."
+                            ]
+                        },
+                        {
+                            "q": "How do I start?",
+                            "a": [
+                                "1. Enter the school year (first and last school day). Outside it nothing rings.",
+                                "2. Public holidays (Easter and Whit Monday too) are added automatically, without internet, and can be edited.",
+                                "3. Click a day to mark it: holiday, Saturday workday (as which weekday), or another list."
+                            ]
+                        },
+                        {
+                            "q": "What if two entries cover the same day?",
+                            "a": [
+                                "The shorter one wins, e.g. a one-day workday inside the winter break."
+                            ]
+                        },
+                        {
+                            "q": "What is the warning in the top bar?",
+                            "a": [
+                                "The school year ends within 30 days or there is none: add the next one."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Backups",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "What are \"Backups\"?",
+                            "a": [
+                                "Made automatically before every bigger change; any can be restored, and restoring can be undone. They are on the bell computer, so they do not protect against its failure."
+                            ]
+                        },
+                        {
+                            "q": "What is the \"Full backup\" for?",
+                            "a": [
+                                "One file with everything, including users and sound files. Keep it on a USB stick. On a new computer: install, log in (admin / admin), \"Restore from full backup\"."
+                            ]
+                        },
+                        {
+                            "q": "What are CSV export and import for?",
+                            "a": [
+                                "The active list as a spreadsheet for Excel; importing replaces the active list's weekly schedules (a backup is made first)."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Users and language",
+                    "admin": false,
+                    "items": [
+                        {
+                            "q": "Admin or Operator?",
+                            "admin": true,
+                            "a": [
+                                "Admin: everything. Operator: today's bells, the two switches, \"Play today anyway\", playing a sound on the speakers. Every change is logged with the user's name."
+                            ]
+                        },
+                        {
+                            "q": "How do I change my password?",
+                            "a": [
+                                "Settings → \"My login details\". If you forgot it, an admin can set a new one."
+                            ]
+                        },
+                        {
+                            "q": "How do I change the language?",
+                            "a": [
+                                "With the HU/EN button; each browser remembers its choice. The default for new browsers is set by an admin."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "The bell computer",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "What is needed for the bells to ring?",
+                            "a": [
+                                "The program runs on the bell computer, not in the browser. It must be on and logged in (automatic login, then the screen locks). Closing the browser does not stop the bells. After a restart (e.g. a power cut) the program starts by itself at login."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "What is different in this edition?",
+                    "admin": false,
+                    "items": [
+                        {
+                            "q": "Changes compared with the original program",
+                            "a": [
+                                "The original program was written by István Szalontai (pisti72). This enhanced edition is made for school use; the main differences:",
+                                "• Hungarian interface by default; only Hungarian and English remain.",
+                                "• Reliable audio that recovers after sound errors; top bar with sound status, next bell and \"Now playing\" controls.",
+                                "• Bell and music types: bells take priority, music continues afterwards.",
+                                "• Two switches (pause bells, mute everything) with a duration; play now on the speakers.",
+                                "• One-off schedules for a given date.",
+                                "• School calendar: school years, automatic public holidays, Saturday workdays, other lists on given days, \"Play today anyway\".",
+                                "• Schedule builder from lesson and break lengths.",
+                                "• Clearer list: 24-hour times, short day names, names, precise volume, missing file warnings.",
+                                "• Automatic backups with restore, full backup for a new computer, complete CSV export and import.",
+                                "• Several users with Admin and Operator roles; a log of who changed what.",
+                                "• Security: login on every page, safe uploads, a private key per computer, no password hash in the log, input checks.",
+                                "• Works fully without internet."
+                            ]
+                        }
+                    ]
+                }
+            ]
         }
     },
     "hu": {
@@ -527,7 +737,8 @@
             "settings": "Beállítások",
             "github": "GitHub",
             "logout": "Kijelentkezés",
-            "calendar": "Naptár"
+            "calendar": "Naptár",
+            "help": "Súgó"
         },
         "settings": {
             "title": "Beállítások",
@@ -1111,6 +1322,221 @@
             "muted": "némítva",
             "missing": "hiányzó hangfájl",
             "one_off": "egyszeri"
+        },
+        "help": {
+            "title": "Súgó",
+            "intro": "Kattints egy kérdésre a válaszért.",
+            "admin_only": "csak adminnak",
+            "sections": [
+                {
+                    "title": "Napi használat",
+                    "admin": false,
+                    "items": [
+                        {
+                            "q": "Mit mutat a felső sáv?",
+                            "a": [
+                                "„Hang rendben” (zöld pont): a program eléri a hangkártyát, a csengetés meg fog szólalni. Ha piros, nézd meg a kábelt és az erősítőt – a program magától újra próbálkozik.",
+                                "„Következő”: a következő csengetés napja, ideje és hangja. „Rend”: a ma érvényes csengetési rend.",
+                                "Ha éppen szól valami, itt látszik a „Most szól” sor: leállíthatod, halkíthatod vagy némíthatod. Ez csak az éppen szóló hangra hat, a beállított csengetéseket nem változtatja meg."
+                            ]
+                        },
+                        {
+                            "q": "Mi a különbség a „Csengők szüneteltetése” és a „Minden némítása” között?",
+                            "a": [
+                                "Csengők szüneteltetése: a csengetések nem szólnak, a zene (például szünetben) igen. Hasznos például ballagáskor vagy vizsga alatt.",
+                                "Minden némítása: semmi nem szól, se csengő, se zene.",
+                                "Mindkettőnél megadhatod, meddig tartson; utána magától kikapcsol. Amíg be van kapcsolva, a sáv lila. A kapcsoló a csengőgépen van, ezért mindenkinél ugyanaz látszik, aki a programot nézi."
+                            ]
+                        },
+                        {
+                            "q": "Hogyan játszok le azonnal egy hangot (például tűzriadó-teszthez)?",
+                            "a": [
+                                "Válaszd ki a hangot, és nyomd meg a „🔊 Hangszórókon” (Kezelőnél: „Lejátszás a hangszórókon”) gombot. A hang azonnal megszólal az iskola hangszóróin, a kapcsolóktól függetlenül.",
+                                "A ▶ gomb ezzel szemben csak belehallgatás: a hang azon a gépen szól, amelyiken a böngésző fut (például a saját laptopodon vagy távoli eléréskor a te gépeden), a hangszórókon nem."
+                            ]
+                        },
+                        {
+                            "q": "Mire jó a „Ma mégis szóljon” gomb?",
+                            "a": [
+                                "Ha a naptár szerint ma nincs csengetés (szünet, ünnep, nyári szünet), de mégis tanítás van, ezzel a gombbal ma a szokásos rend szerint szól a csengő. Csak a mai napra érvényes; a „Visszavonás” gombbal visszaállítható."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Csengetések beállítása",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "Mit jelent a „Típus”: Csengő vagy Zene?",
+                            "a": [
+                                "A típus a fontosságot jelenti. A csengő mindig elsőbbséget kap: ha közben zene szól, a zene elhallgat, és a csengő után folytatódik.",
+                                "A „Csengők szüneteltetése” kapcsoló csak a Csengő típusúakat állítja meg, a Zenét nem."
+                            ]
+                        },
+                        {
+                            "q": "„Minden héten” vagy „Egyszer, egy adott napon”?",
+                            "a": [
+                                "Minden héten: a kijelölt napokon minden héten szól, az aktív rend részeként.",
+                                "Egyszer: csak a megadott napon és időben szól, attól függetlenül, melyik rend aktív (például egy ünnepség zenéje). A lista tetején külön csoportban látszanak; lejátszás után szürkén megmaradnak 30 napig, aztán maguktól törlődnek."
+                            ]
+                        },
+                        {
+                            "q": "Mire jó a „Megnevezés”?",
+                            "a": [
+                                "Egy rövid név a csengetéshez, például „1. óra – becsengő”. Csak a listában látszik, hogy könnyebb legyen eligazodni. Nem kötelező."
+                            ]
+                        },
+                        {
+                            "q": "Mik a rendek (Normál, Szünet stb.)?",
+                            "a": [
+                                "Egy rend a csengetések egy teljes készlete. Mindig egy rend aktív (zöld fül), ez szól. Új rendet az „Új lista” gombbal hozhatsz létre, például rövidített órákhoz.",
+                                "Ha a Naptárban beállítod, egyes napokon automatikusan másik rend szólhat (lásd: Naptár)."
+                            ]
+                        },
+                        {
+                            "q": "Hogyan működik a „Csengetési rend készítő”?",
+                            "a": [
+                                "Megadod az első óra kezdetét, az órák számát és hosszát, a szüneteket és a hangokat (becsengő, kicsengő, ha kell jelző). A program kiszámolja az összes csengetést; mentés előtt az előnézetben ellenőrizheted.",
+                                "Alapból új rendbe ment, így a meglévő nem változik. Ha egy meglévő rendbe mentesz és bejelölöd a cserét, csak a csengők cserélődnek, a zenék megmaradnak. Mentés előtt a program biztonsági mentést készít."
+                            ]
+                        },
+                        {
+                            "q": "Hogyan állítsam a hangerőt?",
+                            "a": [
+                                "A csúszka és a +/– gomb a hangfájl saját hangerejéhez képest állít (100% = az eredeti). Az épület teljes hangerejét az erősítőn állítsd be, a programban csak az egyes hangokat egymáshoz képest."
+                            ]
+                        },
+                        {
+                            "q": "Mit jelent a piros „hiányzó hangfájl” jelzés?",
+                            "a": [
+                                "A csengetéshez tartozó hangfájl (vagy lejátszási mappa) nincs meg a gépen, ezért nem fog szólni. Töltsd fel újra ugyanazzal a névvel, vagy szerkeszd a csengetést. A felső sáv piros jelzésére kattintva a program megmutatja ezeket a sorokat."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Naptár",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "Muszáj használni a naptárat?",
+                            "a": [
+                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív rend szerint szól, szünetekben is (ilyenkor a kapcsolóval vagy a „Szünet” renddel lehet csendet tartani)."
+                            ]
+                        },
+                        {
+                            "q": "Hogyan kezdjem?",
+                            "a": [
+                                "1. Add meg a tanévet: az első és az utolsó tanítási napot. A tanéven kívül (nyári szünet) nem szól a csengő.",
+                                "2. A munkaszüneti napokat (az ünnepeket, húsvétot és pünkösdöt is) a program magától beírja – ehhez nem kell internet. Utólag szerkeszthetők vagy törölhetők.",
+                                "3. Kattints egy napra a naptárban, és jelöld meg: szünet vagy ünnep, szombati munkanap (melyik nap rendje szerint szóljon), vagy más rend (például rövidített órák)."
+                            ]
+                        },
+                        {
+                            "q": "Mi történik, ha két bejegyzés ugyanarra a napra esik?",
+                            "a": [
+                                "A rövidebb bejegyzés érvényes. Így például a téli szünet közepén egy egynapos szombati munkanap felülírja a szünetet."
+                            ]
+                        },
+                        {
+                            "q": "Mit jelent a figyelmeztetés a felső sávban?",
+                            "a": [
+                                "Ha a tanév 30 napon belül véget ér, vagy már nincs érvényes tanév, a program szól, hogy add meg a következőt – különben a következő tanévben nem szólna a csengő."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Mentések",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "Mik a „Biztonsági mentések”?",
+                            "a": [
+                                "A program magától mentést készít minden nagyobb változtatás előtt (törlés, importálás, rend készítő, visszaállítás). Bármelyik visszaállítható a „Visszaállítás” gombbal, és mivel előtte is mentés készül, a visszaállítás is visszavonható.",
+                                "Ezek a mentések a csengőgépen vannak, ezért a gép meghibásodása ellen nem védenek – arra a teljes mentés való."
+                            ]
+                        },
+                        {
+                            "q": "Mire való a „Teljes mentés (gépcseréhez)”?",
+                            "a": [
+                                "Egyetlen fájlba ment mindent: rendeket, egyszeri csengetéseket, naptárat, beállításokat, felhasználókat, hangfájlokat és lejátszási mappákat. Tedd el pendrive-ra vagy egy másik gépre – érdemes félévente és minden nagyobb változtatás után.",
+                                "Új gépen: telepítsd a programot, lépj be (admin / admin), és a Beállításokban válaszd a „Visszaállítás teljes mentésből…” gombot."
+                            ]
+                        },
+                        {
+                            "q": "Mire jó a CSV exportálás és importálás?",
+                            "a": [
+                                "Az aktív rend csengetéseit egy Excelben megnyitható táblázatba menti; ott szerkesztheted, majd visszaolvashatod. A beolvasás az aktív rend heti csengetéseit lecseréli (előtte mentés készül)."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Felhasználók és nyelv",
+                    "admin": false,
+                    "items": [
+                        {
+                            "q": "Mi a különbség az Admin és a Kezelő között?",
+                            "admin": true,
+                            "a": [
+                                "Admin: mindent elér. Kezelő (például titkárság, portás): látja a mai csengetéseket, használhatja a két kapcsolót és a „Ma mégis szóljon” gombot, és lejátszhat hangot a hangszórókon – a rendeket, a naptárat és a beállításokat nem éri el.",
+                                "Felhasználót az admin vehet fel a Beállításokban. Az utolsó admin nem törölhető. Minden módosítás a naplóba kerül a felhasználó nevével."
+                            ]
+                        },
+                        {
+                            "q": "Hogyan változtatom meg a jelszavamat?",
+                            "a": [
+                                "Beállítások → „Saját bejelentkezési adataim”. Add meg a jelenlegi jelszót és az újat kétszer. Ha elfelejtetted, egy admin adhat új jelszót."
+                            ]
+                        },
+                        {
+                            "q": "Hogyan állítom a nyelvet?",
+                            "a": [
+                                "A jobb felső HU/EN gombbal; minden böngésző megjegyzi a saját választását. Hogy egy új böngészőben milyen nyelven nyíljon meg, azt az admin állítja be a Beállításokban."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "A csengőgép",
+                    "admin": true,
+                    "items": [
+                        {
+                            "q": "Mi kell ahhoz, hogy a csengő szóljon?",
+                            "a": [
+                                "A program a csengőgépen fut, nem a böngészőben. A gépnek bekapcsolva kell lennie, és be kell lennie jelentkezve (automatikus bejelentkezés, utána a képernyő lezár). A böngészőt bezárhatod, a saját gépedet kikapcsolhatod – a csengetés ettől megy tovább.",
+                                "Ha a gép újraindul (például áramszünet után), a program a bejelentkezéskor magától elindul."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "title": "Miben más ez a változat?",
+                    "admin": false,
+                    "items": [
+                        {
+                            "q": "Mi változott az eredeti programhoz képest?",
+                            "a": [
+                                "Az eredeti programot Szalontai István (pisti72) írta. Ez a továbbfejlesztett változat iskolai használatra készült; a fő különbségek:",
+                                "• Magyar felület (alapból magyarul nyílik), csak a magyar és az angol nyelv maradt.",
+                                "• Megbízható hang: a hangkimenet hibája után magától helyreáll; felső sáv a hang állapotával, a következő csengetéssel és a „Most szól” vezérléssel.",
+                                "• Csengő és zene típus: a csengő elsőbbséget kap, a zene utána folytatódik.",
+                                "• Két kapcsoló („Csengők szüneteltetése”, „Minden némítása”) időtartammal; azonnali lejátszás a hangszórókon.",
+                                "• Egyszeri, adott napra szóló csengetések.",
+                                "• Iskolai naptár: tanév, automatikus ünnepnapok, szombati munkanapok, más rend egyes napokra, „Ma mégis szóljon”.",
+                                "• Csengetési rend készítő az órák és szünetek alapján.",
+                                "• Áttekinthetőbb lista: 24 órás idő, rövid napnevek (H–P), megnevezés, pontos hangerő, hiányzó hangfájlok jelzése.",
+                                "• Automatikus biztonsági mentések visszaállítással, teljes mentés gépcseréhez, teljes CSV export és import.",
+                                "• Több felhasználó Admin és Kezelő szerepkörrel; napló arról, ki mit módosított.",
+                                "• Biztonság: bejelentkezés minden oldalhoz, biztonságos feltöltés, gépenként saját titkos kulcs, a jelszó lenyomata nem kerül a naplóba, a bemenetek ellenőrzése.",
+                                "• Internet nélkül is teljes értékűen működik."
+                            ]
+                        }
+                    ]
+                }
+            ]
         }
     }
 }
