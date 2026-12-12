@@ -239,6 +239,14 @@
             "need_time": "Choose a time.",
             "until_fmt": "until {t}",
             "off_hint": "Click to switch off"
+        },
+        "play_now": {
+            "preview": "Preview (plays only on this computer)",
+            "speakers": "On speakers",
+            "speakers_title": "Play now on the bell computer's speakers (whole building)",
+            "confirm": "Play \"{f}\" now on the speakers? It will be heard in the whole building.",
+            "select_first": "Choose a file first.",
+            "started": "Started on the speakers."
         }
     },
     "hu": {
@@ -481,6 +489,14 @@
             "need_time": "Válassz időpontot.",
             "until_fmt": "{t}-ig",
             "off_hint": "Kattints a kikapcsoláshoz"
+        },
+        "play_now": {
+            "preview": "Belehallgatás (csak ezen a gépen szól)",
+            "speakers": "Hangszórókon",
+            "speakers_title": "Lejátszás most a csengőgép hangszóróin (az egész épületben)",
+            "confirm": "Lejátszod most a(z) „{f}” fájlt a hangszórókon? Az egész épületben szólni fog.",
+            "select_first": "Előbb válassz fájlt.",
+            "started": "Elindítva a hangszórókon."
         }
     },
     "de": {

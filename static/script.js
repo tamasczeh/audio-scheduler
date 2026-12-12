@@ -1479,3 +1479,25 @@ async function loadPlaylistSchedules() {
             document.querySelector('input[name="switchMode"][value="days"]').checked = true);
     });
 })();
+
+// Play the selected file now on the bell computer's speakers (not in the browser)
+async function playOnSpeakers() {
+    const t = appTranslations.play_now || {};
+    const select = document.getElementById('fileSelect');
+    const filename = select ? select.value : '';
+    if (!filename) { showMessageModal('', t.select_first || 'Choose a file first.'); return; }
+    if (!confirm((t.confirm || 'Play "{f}" now on the speakers?').replace('{f}', filename))) return;
+    try {
+        const r = await fetch('/play_now', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename })
+        });
+        const data = await r.json();
+        if (!data.success) { showMessageModal('Error', data.error || 'Error'); return; }
+        // show it in "Now playing" right away
+        setTimeout(() => window.updateStatusBar && window.updateStatusBar(), 700);
+    } catch (e) {
+        showMessageModal('Error', String(e));
+    }
+}

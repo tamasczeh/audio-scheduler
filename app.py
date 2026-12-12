@@ -908,6 +908,7 @@ def index():
            'navigation': translations['navigation'],
         'days_list': translations['schedule']['days_list'],
         'kind': translations.get('kind', {}),
+        'play_now': translations.get('play_now', {}),
            'current_schedules': translations['current_schedules'],
            'schedule_lists': translations.get('schedule_lists', {}),
            'playlist': translations.get('playlist', {}),
@@ -1304,6 +1305,35 @@ def change_switch(name):
     if name == 'pause_bells' and value:
         audio_engine.stop('bell')
     return jsonify({'success': True, 'switches': {n: switch_state(n) for n in SWITCH_NAMES}})
+
+@app.route('/play_now', methods=['POST'])
+@login_required
+def play_now():
+    """Play an uploaded file right now on the bell computer's speakers.
+
+    Plays as a bell (music pauses for it). It is a deliberate manual action
+    (e.g. a siren for a fire drill), so the pause/mute switches do not block it.
+    """
+    data = request.get_json(silent=True) or {}
+    filename = data.get('filename')
+    if not filename or safe_audio_filename(filename) != filename:
+        return jsonify({'success': False, 'error': 'Invalid file name'}), 400
+    # Accented letters can be stored in two Unicode forms (a Mac writes "ő"
+    # differently); accept the name in either form.
+    import unicodedata
+    file_path = None
+    for form in (filename, unicodedata.normalize('NFC', filename), unicodedata.normalize('NFD', filename)):
+        candidate = os.path.join(app.config['UPLOAD_FOLDER'], form)
+        if os.path.isfile(candidate):
+            file_path, filename = candidate, form
+            break
+    if not file_path:
+        return jsonify({'success': False, 'error': 'Audio file not found'}), 404
+    logger.info(f"▶️  Manual play on speakers: {filename} (by {session.get('username')})")
+    threading.Thread(target=play_audio,
+                     args=(file_path, 1.0, 'bell', os.path.splitext(filename)[0]),
+                     daemon=True, name="ManualPlay").start()
+    return jsonify({'success': True})
 
 @app.route('/now_playing/<target>/<action>', methods=['POST'])
 @login_required

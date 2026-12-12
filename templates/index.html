@@ -58,8 +58,11 @@
                                 <option value="{{ file }}">{{ file }}</option>
                                 {% endfor %}
                             </select>
-                            <button type="button" class="action-btn" title="Play" onclick="playSelectedFile()">
+                            <button type="button" class="action-btn" title="{{ translations.play_now.preview if translations.play_now else 'Preview' }}" onclick="playSelectedFile()">
                                 <i class="fas fa-play"></i>
+                            </button>
+                            <button type="button" class="btn speaker-play-btn" title="{{ translations.play_now.speakers_title if translations.play_now else '' }}" onclick="playOnSpeakers()">
+                                🔊 {{ translations.play_now.speakers if translations.play_now else 'On speakers' }}
                             </button>
                         </div>
                     </div>
