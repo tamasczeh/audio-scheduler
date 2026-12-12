@@ -185,13 +185,8 @@ init_app() {
     mkdir -p instance
     
     # Initialize database if it doesn't exist
-    if [ ! -f "schedules.db" ]; then
-        print_status "Initializing database..."
-        python app.py --init-only &
-        sleep 3
-        pkill -f "python app.py" || true
-        print_success "Database initialized ✓"
-    fi
+    mkdir -p logs playlists
+    # the database and the first admin (admin / admin) are created when the program starts
     
     print_success "Application initialized ✓"
 }
@@ -295,11 +290,13 @@ main() {
     echo ""
     
     # Ask if user wants to start the application now
-    read -p "Do you want to start the application now? (y/N): " -n 1 -r
     echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        print_status "Starting Audio Scheduler..."
-        ./run.sh
+    read -p "Install it as a service that starts automatically (recommended)? (Y/n): " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Nn]$ ]]; then
+        ./install-service.sh --user
+    else
+        print_status "Later: ./install-service.sh --user"
     fi
 }
 

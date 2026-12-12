@@ -222,52 +222,9 @@ create_directories() {
 
 # Initialize database
 init_database() {
-    print_header "Initializing Database"
-    
-    if [ ! -f "instance/scheduler.db" ]; then
-        print_info "Creating database..."
-        source venv/bin/activate
-        flask db upgrade 2>/dev/null || print_warning "Database migration not needed or already up to date"
-        deactivate
-        print_success "Database initialized"
-    else
-        print_success "Database already exists"
-    fi
-}
-
-# Initialize credentials
-init_credentials() {
-    print_header "Initializing Credentials"
-    
-    if [ ! -f "credentials.json" ]; then
-        print_info "Creating default credentials..."
-        source venv/bin/activate
-        python3 << 'PYTHON_SCRIPT'
-import hashlib
-import json
-
-default_password = "admin"
-salt = "static_salt_for_demonstration"
-hashed = hashlib.sha512((default_password + salt).encode()).hexdigest()
-
-credentials = {
-    "username": "admin",
-    "password": hashed
-}
-
-with open("credentials.json", "w") as f:
-    json.dump(credentials, f, indent=4)
-
-print("Default credentials created: username=admin, password=admin")
-print("⚠ IMPORTANT: Change the default password after first login!")
-PYTHON_SCRIPT
-        deactivate
-        print_success "Credentials file created"
-        print_warning "Default username: admin, password: admin"
-        print_warning "Please change the password after installation!"
-    else
-        print_success "Credentials file already exists"
-    fi
+    # The program creates its database and the first admin (admin / admin)
+    # when it starts; nothing to do here.
+    return 0
 }
 
 # Remove old service files
@@ -481,7 +438,6 @@ main() {
     get_user_id
     setup_venv
     create_directories
-    init_credentials
     init_database
     cleanup_old_services
     

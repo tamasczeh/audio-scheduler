@@ -707,7 +707,7 @@
                                 "• Clearer list: 24-hour times, short day names, names, precise volume, missing file warnings.",
                                 "• Automatic backups with restore, full backup for a new computer, complete CSV export and import.",
                                 "• Several users with Admin and Operator roles; a log of who changed what.",
-                                "• Security: login on every page, safe uploads, a private key per computer, no password hash in the log, input checks.",
+                                "• Security improvements and fixes.",
                                 "• Works fully without internet."
                             ]
                         }
@@ -1530,7 +1530,7 @@
                                 "• Áttekinthetőbb lista: 24 órás idő, rövid napnevek (H–P), megnevezés, pontos hangerő, hiányzó hangfájlok jelzése.",
                                 "• Automatikus biztonsági mentések visszaállítással, teljes mentés gépcseréhez, teljes CSV export és import.",
                                 "• Több felhasználó Admin és Kezelő szerepkörrel; napló arról, ki mit módosított.",
-                                "• Biztonság: bejelentkezés minden oldalhoz, biztonságos feltöltés, gépenként saját titkos kulcs, a jelszó lenyomata nem kerül a naplóba, a bemenetek ellenőrzése.",
+                                "• Biztonsági fejlesztések és javítások.",
                                 "• Internet nélkül is teljes értékűen működik."
                             ]
                         }

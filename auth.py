@@ -46,7 +46,10 @@ def ensure_users():
     try:
         with open(CREDENTIALS_FILE, encoding='utf-8') as f:
             cred = json.load(f)
-        bytes.fromhex(cred['password'])
+        # salt (32 bytes) + PBKDF2-SHA256 key (32 bytes); older install
+        # scripts wrote a different format that can never match
+        if len(bytes.fromhex(cred['password'])) != 64:
+            raise ValueError('unknown password format')
         if str(cred.get('username', '')).strip():
             username, hashed = cred['username'].strip(), cred['password']
     except Exception:

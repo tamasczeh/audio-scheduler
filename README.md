@@ -3,6 +3,9 @@
 > **Original author:** [István Szalontai (@pisti72)](https://github.com/pisti72) — original repository: [pisti72/audio-scheduler](https://github.com/pisti72/audio-scheduler).
 > This is a fork maintained by [@tamasczeh](https://github.com/tamasczeh) for a school bell installation. All credit for the original application goes to the original author; see the git history for the full list of original commits.
 
+> 🇭🇺 **Magyar telepítési útmutató: [TELEPITES.md](TELEPITES.md)** – követelmények, csomagok, a gép beállítása, lépésről lépésre.
+> A használat leírása a program **Súgó** menüpontjában található.
+
 🎵 **Scheduled playing of uploaded audio files with a web interface** 🎵
 
 Audio Scheduler is a web application that lets you upload audio files and schedule them to play automatically at specific times and days of the week. It features a simple HTML/CSS frontend and a Python Flask backend, with persistent schedule storage using SQLite. Ideal for use cases like automated school bells, timed announcements, or any scheduled audio playback needs.
@@ -13,14 +16,14 @@ The easiest way to get started is with our automated installation scripts that h
 
 ### Linux/macOS (Automated)
 ```bash
-git clone https://github.com/pisti72/audio-scheduler.git
+git clone https://github.com/tamasczeh/audio-scheduler.git
 cd audio-scheduler
 ./install.sh
 ```
 
 ### Windows (Automated)
 ```cmd
-git clone https://github.com/pisti72/audio-scheduler.git
+git clone https://github.com/tamasczeh/audio-scheduler.git
 cd audio-scheduler
 install.bat
 ```
@@ -53,7 +56,7 @@ Default credentials: **admin** / **admin**
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/pisti72/audio-scheduler.git
+   git clone https://github.com/tamasczeh/audio-scheduler.git
    cd audio-scheduler
    ```
 
