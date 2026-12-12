@@ -48,6 +48,29 @@ class Schedule(db.Model):
     # Empty means the default: playlists are music, single files are bells.
     kind = db.Column(db.String(10), nullable=True)
 
+    # One-off schedules: plays once, on this date ("YYYY-MM-DD"), whatever the
+    # active list is. Empty for the usual weekly schedules.
+    run_date = db.Column(db.String(10), nullable=True)
+
+    @property
+    def is_one_off(self):
+        return bool(self.run_date)
+
+    def one_off_datetime(self):
+        """The date and time of a one-off schedule, or None."""
+        if not self.run_date:
+            return None
+        try:
+            return datetime.strptime(f"{self.run_date} {self.time}", '%Y-%m-%d %H:%M')
+        except (ValueError, TypeError):
+            return None
+
+    @property
+    def is_expired(self):
+        """A one-off schedule whose minute has passed."""
+        when = self.one_off_datetime()
+        return bool(when) and when < datetime.now().replace(second=0, microsecond=0)
+
     @property
     def effective_kind(self):
         if self.schedule_type == 'playlist':
@@ -74,13 +97,19 @@ class Schedule(db.Model):
             'track_interval': self.track_interval,
             'max_tracks': self.max_tracks,
             'shuffle_mode': self.shuffle_mode,
-            'next_run': self.next_run_time()
+            'next_run': self.next_run_time(),
+            'run_date': self.run_date,
+            'one_off': self.is_one_off,
+            'expired': self.is_expired,
         }
     
     def next_run_time(self):
         """Calculate the next time this schedule will run"""
         from datetime import datetime, timedelta
         now = datetime.now()
+        if self.run_date:
+            when = self.one_off_datetime()
+            return when.isoformat() if when and when > now else None
         # A malformed stored time (e.g. "25:99") must not break the whole list
         try:
             hour, minute = map(int, self.time.split(':'))

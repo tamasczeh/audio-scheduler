@@ -337,8 +337,13 @@ async function addSchedule() {
             selectedDays.push(parseInt(checkbox.value));
         }
     });
-    
-    if (selectedDays.length === 0) {
+
+    const once = isOnceSelected('scheduleRepeat');
+    const runDate = once ? document.getElementById('dateInput').value : null;
+    if (once) {
+        const err = checkOnceDate(runDate, time);
+        if (err) { showMessageModal('', err); return; }
+    } else if (selectedDays.length === 0) {
         showMessageModal('Error', 'Please select at least one day');
         return;
     }
@@ -352,7 +357,7 @@ async function addSchedule() {
             body: JSON.stringify({
                 filename: filename,
                 kind: (document.querySelector('input[name="scheduleKind"]:checked') || {}).value || 'bell',
-                schedule: [{
+                schedule: [once ? { date: runDate, time: time } : {
                     days: selectedDays,
                     time: time
                 }]
@@ -543,11 +548,14 @@ async function loadSchedules() {
         
         console.log('Populating schedules table with', schedules.length, 'items');
         schedulesList.innerHTML = '';
+        const weeklyRows = [], onceRows = [], expiredRows = [];
         schedules.forEach(schedule => {
             const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
             const dayNames = schedule.days.map(d => appTranslations.days_list[dayKeys[d]]);
             const locale = mapLangToLocale(currentLang);
-            const nextRun = schedule.next_run
+            const nextRun = schedule.expired
+                ? ((appTranslations.once && appTranslations.once.expired) || 'past')
+                : schedule.next_run
                 ? formatDateTime24(schedule.next_run)
                 : appTranslations.current_schedules.not_scheduled || 'Not scheduled';
             
@@ -564,7 +572,7 @@ async function loadSchedules() {
                 : (appTranslations.current_schedules.mute || 'Mute');
             const muteButtonIcon = schedule.is_muted ? 'fa-volume-up' : 'fa-volume-mute';
             const muteButtonClass = schedule.is_muted ? 'unmute' : 'mute';
-            const rowClass = schedule.is_muted ? 'muted' : '';
+            const rowClass = (schedule.is_muted ? 'muted' : '') + (schedule.expired ? ' expired' : '');
             
             const volumePercent = Math.round((schedule.volume || 1.0) * 100);
             
@@ -573,7 +581,7 @@ async function loadSchedules() {
             row.innerHTML = `
                 <td>${displayName}</td>
                 <td>${schedule.time}</td>
-                <td>${dayNames.join(', ')}</td>
+                <td>${schedule.one_off ? formatOnceDate(schedule.run_date) : dayNames.join(', ')}</td>
                 <td>${nextRun}</td>
                 <td>
                     <div class="volume-control">
@@ -603,8 +611,12 @@ async function loadSchedules() {
                     </button>
                 </td>
             `;
-            schedulesList.appendChild(row);
+            (schedule.one_off ? (schedule.expired ? expiredRows : onceRows) : weeklyRows).push(row);
         });
+        const o = appTranslations.once || {};
+        appendGroup(schedulesList, '', weeklyRows, 6);
+        appendGroup(schedulesList, '📅 ' + (o.group_once || 'One-off plays'), onceRows, 6);
+        appendGroup(schedulesList, o.group_expired || 'Past one-off plays', expiredRows, 6, 'expired');
     } catch (error) {
         console.error('Error loading schedules:', error);
     }
@@ -621,6 +633,14 @@ function openEditModal(id) {
     // Set time
     const timeInput = document.getElementById('editScheduleTime');
     timeInput.value = schedule.time;
+
+    // One-off: a date instead of week days
+    document.getElementById('editDateRow').style.display = schedule.one_off ? '' : 'none';
+    document.getElementById('editDaysRow').style.display = schedule.one_off ? 'none' : '';
+    const editDate = document.getElementById('editScheduleDate');
+    editDate.value = schedule.run_date || '';
+    editDate.min = todayISO();
+    document.getElementById('editModal').dataset.oneOff = schedule.one_off ? '1' : '';
 
     // Set days
     const dayCheckboxes = document.querySelectorAll('#editDaysCheckboxes input[type="checkbox"]');
@@ -653,7 +673,12 @@ async function confirmEdit() {
     const days = [];
     dayCheckboxes.forEach(cb => { if (cb.checked) days.push(parseInt(cb.value)); });
 
-    if (!time || days.length === 0) {
+    const oneOff = !!document.getElementById('editModal').dataset.oneOff;
+    const date = oneOff ? document.getElementById('editScheduleDate').value : null;
+    if (oneOff) {
+        const err = checkOnceDate(date, time);
+        if (err) { showMessageModal('', err); return; }
+    } else if (!time || days.length === 0) {
         showMessageModal('Error', 'Please select time and at least one day');
         return;
     }
@@ -663,7 +688,7 @@ async function confirmEdit() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                time, days,
+                time, days, date,
                 kind: (document.querySelector('input[name="editKind"]:checked') || {}).value
             })
         });
@@ -970,8 +995,12 @@ async function addPlaylistSchedule() {
     // Get selected days
     const dayCheckboxes = document.querySelectorAll('input[name="playlist_days"]:checked');
     const days = Array.from(dayCheckboxes).map(cb => parseInt(cb.value));
-    
-    if (days.length === 0) {
+    const plOnce = isOnceSelected('playlistRepeat');
+    const plDate = plOnce ? document.getElementById('playlistDateInput').value : null;
+    if (plOnce) {
+        const err = checkOnceDate(plDate, time);
+        if (err) { showMessageModal('', err); return; }
+    } else if (days.length === 0) {
         const errorMsg = appTranslations.playlist?.select_days_error || 'Please select at least one day';
         showMessageModal('Error', errorMsg);
         return;
@@ -984,7 +1013,8 @@ async function addPlaylistSchedule() {
             body: JSON.stringify({
                 folder_path: folderPath,
                 time: time,
-                days: days,
+                days: plOnce ? [] : days,
+                date: plDate,
                 playlist_duration: duration ? parseInt(duration) : null,
                 max_tracks: maxTracks ? parseInt(maxTracks) : null,
                 track_interval: parseInt(trackInterval),
@@ -1037,7 +1067,9 @@ async function loadPlaylistSchedules() {
             
             const folderName = schedule.folder_path ? schedule.folder_path.split('/').pop() : 'Unknown';
             const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-            const daysText = schedule.days.map(d => appTranslations.days_list[dayKeys[d]] || dayKeys[d]).join(', ');
+            const daysText = schedule.one_off ? formatOnceDate(schedule.run_date)
+                : schedule.days.map(d => appTranslations.days_list[dayKeys[d]] || dayKeys[d]).join(', ');
+            if (schedule.expired) row.classList.add('expired');
             
             // Create combined configuration text
             const durationText = schedule.playlist_duration ? `${schedule.playlist_duration} min` : (appTranslations.playlist?.unlimited || 'Unlimited');
@@ -1052,7 +1084,9 @@ async function loadPlaylistSchedules() {
                 <div class="config-item"><strong>${appTranslations.playlist?.config_shuffle || 'Shuffle'}:</strong> ${shuffleText}</div>
             `;
             
-            const nextRun = schedule.next_run 
+            const nextRun = schedule.expired
+                ? ((appTranslations.once && appTranslations.once.expired) || 'past')
+                : schedule.next_run
                 ? formatDateTime24(schedule.next_run)
                 : (appTranslations.current_schedules?.not_scheduled || 'Not scheduled');
             
@@ -1150,7 +1184,10 @@ async function loadPlaylistSchedules() {
             audioText.title = device ? (s.output || 'Output') + ': ' + device : '';
 
             if (data.next) {
-                const day = data.next.today ? '' : ((s.weekdays || [])[data.next.weekday] || data.next.date) + ' ';
+                const daysAway = Math.round((new Date(data.next.date + 'T00:00') - new Date(todayISO() + 'T00:00')) / 86400000);
+                const day = data.next.today ? ''
+                    : (daysAway > 6 ? formatOnceDate(data.next.date)
+                                    : ((s.weekdays || [])[data.next.weekday] || data.next.date)) + ' ';
                 nextEl.textContent = (s.next || 'Next:') + ' ' + day + data.next.time + ' ' + data.next.label;
             } else {
                 nextEl.textContent = s.next_none || '';
@@ -1501,3 +1538,69 @@ async function playOnSpeakers() {
         showMessageModal('Error', String(e));
     }
 }
+
+
+// ---- One-off (date) schedules ----
+function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function isOnceSelected(name) {
+    const r = document.querySelector(`input[name="${name}"]:checked`);
+    return !!r && r.value === 'once';
+}
+
+// Returns an error text, or '' if the date and time are fine
+function checkOnceDate(date, time) {
+    const o = appTranslations.once || {};
+    if (!date) return o.need_date || 'Choose a date.';
+    if (!time) return 'Please select a time';
+    if (new Date(`${date}T${time}`) < new Date(Date.now() - 60000)) return o.past || 'This time is already in the past.';
+    return '';
+}
+
+// "2026.12.15. kedd" (HU) / "2026-12-15 Tuesday" (EN)
+function formatOnceDate(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    const wd = (new Date(y, m - 1, d).getDay() + 6) % 7;
+    const keys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const dayName = (appTranslations.days_list || {})[keys[wd]] || '';
+    const pad = n => String(n).padStart(2, '0');
+    return currentLang === 'hu' ? `${y}.${pad(m)}.${pad(d)}. ${dayName}` : `${y}-${pad(m)}-${pad(d)} ${dayName}`;
+}
+
+// Rows of one group under a heading row (no heading for an empty title)
+function appendGroup(tbody, title, rows, cols, extraClass) {
+    if (!rows.length) return;
+    if (title) {
+        const head = document.createElement('tr');
+        head.className = 'group-row' + (extraClass ? ' ' + extraClass : '');
+        const td = document.createElement('td');
+        td.colSpan = cols;
+        td.textContent = title;
+        head.appendChild(td);
+        tbody.appendChild(head);
+    }
+    rows.forEach(r => tbody.appendChild(r));
+}
+
+// "Every week" / "Once" switch in the add forms
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.repeat-choice').forEach(box => {
+        const prefix = box.dataset.prefix;
+        const update = () => {
+            const once = box.querySelector('input:checked')?.value === 'once';
+            document.querySelectorAll(`.once-only[data-prefix="${prefix}"]`).forEach(el => el.hidden = !once);
+            document.querySelectorAll(`.weekly-only[data-prefix="${prefix}"]`).forEach(el => el.hidden = once);
+            const dateInput = document.querySelector(`.once-only[data-prefix="${prefix}"] input[type="date"]`);
+            if (dateInput) {
+                dateInput.min = todayISO();
+                if (once && !dateInput.value) dateInput.value = todayISO();
+            }
+        };
+        box.querySelectorAll('input').forEach(r => r.addEventListener('change', update));
+        update();
+    });
+});

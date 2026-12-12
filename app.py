@@ -18,7 +18,7 @@ if str(APP_ROOT) not in sys.path:
 from flask_migrate import Migrate
 import pygame
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 from models import db, Schedule, ScheduleList
 from auth import login_required, init_credentials, check_credentials, set_credentials
@@ -85,6 +85,33 @@ def setup_logging():
 logger, audio_logger, playlist_logger, auth_logger = setup_logging()
 
 # Simple Polling-Based Scheduler
+def parse_one_off(date_str, time_str):
+    """Check the date of a one-off schedule. Returns (date, error)."""
+    try:
+        when = datetime.strptime(f"{date_str} {time_str}", '%Y-%m-%d %H:%M')
+    except (ValueError, TypeError):
+        return None, 'Invalid date, use YYYY-MM-DD'
+    if when < datetime.now().replace(second=0, microsecond=0):
+        return None, 'This date and time is already in the past'
+    return when.strftime('%Y-%m-%d'), None
+
+def one_off_schedules():
+    """All one-off schedules (they do not belong to a schedule list)."""
+    return Schedule.query.filter(Schedule.run_date.isnot(None), Schedule.run_date != '').all()
+
+ONE_OFF_KEEP_DAYS = 30
+
+def delete_old_one_offs():
+    """One-off schedules are kept (greyed) for 30 days after they ran."""
+    limit = (datetime.now() - timedelta(days=ONE_OFF_KEEP_DAYS)).strftime('%Y-%m-%d')
+    old = [s for s in one_off_schedules() if s.run_date < limit]
+    for s in old:
+        logger.info(f"🗑  Deleted old one-off schedule {s.id} ({s.run_date} {s.time} "
+                    f"{s.filename or s.folder_path})")
+        db.session.delete(s)
+    if old:
+        db.session.commit()
+
 class SimpleScheduler:
     """
     Simple polling-based scheduler that checks database every second.
@@ -162,17 +189,26 @@ class SimpleScheduler:
             try:
                 from models import ScheduleList
                 
-                # Get active schedule list
+                # Once a day: remove one-off schedules that ran more than 30 days ago
+                today = now.strftime('%Y-%m-%d')
+                if getattr(self, '_last_one_off_cleanup', None) != today:
+                    self._last_one_off_cleanup = today
+                    try:
+                        delete_old_one_offs()
+                    except Exception as e:
+                        logger.error(f"Could not delete old one-off schedules: {e}")
+
+                # Weekly schedules of the active list
                 active_list = ScheduleList.query.filter_by(is_active=True).first()
-                if not active_list:
-                    return
-                
-                # Get all non-muted schedules for active list
-                schedules = self.Schedule.query.filter_by(
-                    schedule_list_id=active_list.id,
-                    is_muted=False
-                ).all()
-                
+                schedules = []
+                if active_list:
+                    schedules = self.Schedule.query.filter_by(
+                        schedule_list_id=active_list.id,
+                        is_muted=False
+                    ).filter((self.Schedule.run_date.is_(None)) | (self.Schedule.run_date == '')).all()
+                # One-off schedules for today play whatever list is active
+                schedules += self.Schedule.query.filter_by(run_date=today, is_muted=False).all()
+
                 current_time = now.strftime('%H:%M')
                 current_day = now.weekday()  # 0=Monday, 6=Sunday
                 
@@ -182,17 +218,15 @@ class SimpleScheduler:
                     # Check if schedule time matches
                     if schedule.time != current_time:
                         continue
-                    
-                    # Check if schedule day matches
-                    day_active = [
-                        schedule.monday,    # 0
-                        schedule.tuesday,   # 1
-                        schedule.wednesday, # 2
-                        schedule.thursday,  # 3
-                        schedule.friday,    # 4
-                        schedule.saturday,  # 5
-                        schedule.sunday     # 6
-                    ]
+
+                    if schedule.run_date:
+                        day_active = [True] * 7  # the date already matched
+                    else:
+                        day_active = [
+                            schedule.monday, schedule.tuesday, schedule.wednesday,
+                            schedule.thursday, schedule.friday, schedule.saturday,
+                            schedule.sunday,
+                        ]
                     
                     if not day_active[current_day]:
                         continue
@@ -382,7 +416,7 @@ migrate = Migrate(app, db)
 # versions with db.create_all, which never adds columns to an existing table)
 # get them automatically at start-up; existing schedules stay untouched.
 NEW_COLUMNS = {
-    'schedule': [('kind', 'VARCHAR(10)')],
+    'schedule': [('kind', 'VARCHAR(10)'), ('run_date', 'VARCHAR(10)')],
 }
 
 def upgrade_database():
@@ -908,6 +942,7 @@ def index():
            'navigation': translations['navigation'],
         'days_list': translations['schedule']['days_list'],
         'kind': translations.get('kind', {}),
+        'once': translations.get('once', {}),
         'play_now': translations.get('play_now', {}),
            'current_schedules': translations['current_schedules'],
            'schedule_lists': translations.get('schedule_lists', {}),
@@ -1059,12 +1094,18 @@ def schedule_audio():
 
     time = schedule_data.get('time')
     days = schedule_data.get('days', [])
+    run_date = schedule_data.get('date') or None
 
-    if not time or not days:
+    if not time or not (days or run_date):
         return jsonify({'error': 'Missing time or days'}), 400
     if not is_valid_time(time):
         return jsonify({'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
-    if not is_valid_days(days):
+    if run_date:
+        run_date, err = parse_one_off(run_date, time)
+        if err:
+            return jsonify({'error': err}), 400
+        days = []
+    elif not is_valid_days(days):
         return jsonify({'error': 'Invalid days'}), 400
     kind = data.get('kind') or 'bell'
     if kind not in ('bell', 'music'):
@@ -1081,7 +1122,9 @@ def schedule_audio():
 
     # Create new schedule in database
     schedule = Schedule(
-        schedule_list_id=active_list.id,
+        # one-off schedules belong to no list: they play whatever list is active
+        schedule_list_id=None if run_date else active_list.id,
+        run_date=run_date,
         filename=filename,
         time=time,
         monday=0 in days,
@@ -1099,7 +1142,8 @@ def schedule_audio():
 
     # Add to scheduler
     if add_job_to_scheduler(schedule):
-        logger.info(f"Single file schedule added successfully: {filename} at {time} on days {days}")
+        logger.info(f"Single file schedule added successfully: {filename} at {time} "
+                    f"{'on ' + run_date + ' (one-off)' if run_date else 'on days ' + str(days)}")
         return jsonify({'success': True, 'id': schedule.id})
     else:
         db.session.delete(schedule)
@@ -1132,11 +1176,17 @@ def add_playlist_schedule():
             except (ValueError, TypeError):
                 playlist_duration = 60
         
-        if not folder_path or not time or not days:
+        run_date = data.get('date') or None
+        if not folder_path or not time or not (days or run_date):
             return jsonify({'error': 'Missing required fields: folder_path, time, or days'}), 400
         if not is_valid_time(time):
             return jsonify({'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
-        if not is_valid_days(days):
+        if run_date:
+            run_date, err = parse_one_off(run_date, time)
+            if err:
+                return jsonify({'error': err}), 400
+            days = []
+        elif not is_valid_days(days):
             return jsonify({'error': 'Invalid days'}), 400
         
         # Validate folder exists and has audio files
@@ -1165,7 +1215,8 @@ def add_playlist_schedule():
         
         # Create new playlist schedule
         schedule = Schedule(
-            schedule_list_id=active_list.id,
+            schedule_list_id=None if run_date else active_list.id,
+            run_date=run_date,
             schedule_type='playlist',
             folder_path=folder_path,
             time=time,
@@ -1213,7 +1264,9 @@ def get_schedules():
     
     # Get schedules ordered by time ascending
     schedules = Schedule.query.filter_by(schedule_list_id=active_list.id).order_by(Schedule.time.asc()).all()
-    return jsonify([schedule.to_dict() for schedule in schedules])
+    # One-off schedules (any list), in date order
+    one_offs = sorted(one_off_schedules(), key=lambda s: (s.run_date, s.time))
+    return jsonify([schedule.to_dict() for schedule in schedules + one_offs])
 
 @app.route('/status', methods=['GET'])
 @login_required
@@ -1223,6 +1276,10 @@ def get_status():
     next_item = None
     if active_list:
         schedules = Schedule.query.filter_by(schedule_list_id=active_list.id, is_muted=False).all()
+    else:
+        schedules = []
+    schedules += [s for s in one_off_schedules() if not s.is_muted]
+    if schedules:
         best = None
         for s in schedules:
             try:
@@ -1425,7 +1482,14 @@ def update_schedule(schedule_id):
         return jsonify({'success': False, 'error': 'Invalid update payload'}), 400
     if not is_valid_time(new_time):
         return jsonify({'success': False, 'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
-    if not is_valid_days(new_days):
+    if schedule.run_date:
+        # One-off: a new date (and time) instead of week days
+        new_date, err = parse_one_off(data.get('date') or schedule.run_date, new_time)
+        if err:
+            return jsonify({'success': False, 'error': err}), 400
+        schedule.run_date = new_date
+        new_days = []
+    elif not is_valid_days(new_days):
         return jsonify({'success': False, 'error': 'Invalid days'}), 400
     new_kind = data.get('kind')
     if new_kind is not None and new_kind not in ('bell', 'music'):

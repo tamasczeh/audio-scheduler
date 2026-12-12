@@ -75,6 +75,14 @@
                         <small class="kind-help">{{ translations.kind.help if translations.kind else '' }}</small>
                     </div>
                     <div class="form-group">
+                        <label>{{ translations.once.label if translations.once else 'When' }}</label>
+                        <div class="kind-choice repeat-choice" data-prefix="file">
+                            <label><input type="radio" name="scheduleRepeat" value="weekly" checked> 🔁 {{ translations.once.weekly if translations.once else 'Every week' }}</label>
+                            <label><input type="radio" name="scheduleRepeat" value="once"> 📅 {{ translations.once.once if translations.once else 'Once' }}</label>
+                        </div>
+                        <small class="kind-help once-only" data-prefix="file" hidden>{{ translations.once.help if translations.once else '' }}</small>
+                    </div>
+                    <div class="form-group">
                         <label for="timeInput">
                             <i class="fas fa-clock"></i>
                             {{ translations.schedule.time }}
@@ -82,7 +90,15 @@
                         <input type="time" id="timeInput" required>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group once-only" data-prefix="file" hidden>
+                        <label for="dateInput">
+                            <i class="fas fa-calendar-day"></i>
+                            {{ translations.once.date if translations.once else 'Date' }}
+                        </label>
+                        <input type="date" id="dateInput" class="date-input">
+                    </div>
+
+                    <div class="form-group weekly-only" data-prefix="file">
                         <label>
                             <i class="fas fa-calendar-alt"></i>
                             {{ translations.schedule.days }}
@@ -150,6 +166,14 @@
                     </div>
                     
                     <div class="form-group">
+                        <label>{{ translations.once.label if translations.once else 'When' }}</label>
+                        <div class="kind-choice repeat-choice" data-prefix="playlist">
+                            <label><input type="radio" name="playlistRepeat" value="weekly" checked> 🔁 {{ translations.once.weekly if translations.once else 'Every week' }}</label>
+                            <label><input type="radio" name="playlistRepeat" value="once"> 📅 {{ translations.once.once if translations.once else 'Once' }}</label>
+                        </div>
+                        <small class="kind-help once-only" data-prefix="playlist" hidden>{{ translations.once.help if translations.once else '' }}</small>
+                    </div>
+                    <div class="form-group">
                         <label for="playlistTimeInput">
                             <i class="fas fa-clock"></i>
                             {{ translations.playlist.time }}
@@ -157,7 +181,15 @@
                         <input type="time" id="playlistTimeInput" required>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group once-only" data-prefix="playlist" hidden>
+                        <label for="playlistDateInput">
+                            <i class="fas fa-calendar-day"></i>
+                            {{ translations.once.date if translations.once else 'Date' }}
+                        </label>
+                        <input type="date" id="playlistDateInput" class="date-input">
+                    </div>
+
+                    <div class="form-group weekly-only" data-prefix="playlist">
                         <label>
                             <i class="fas fa-calendar-alt"></i>
                             {{ translations.playlist.days }}
@@ -275,7 +307,11 @@
                     <label><input type="radio" name="editKind" value="music"> 🎵 {{ translations.kind.music if translations.kind else 'Music' }}</label>
                 </div>
             </div>
-            <div class="days-select">
+            <div class="time-select" id="editDateRow" style="display:none;">
+                <label for="editScheduleDate">{{ translations.once.date if translations.once else 'Date' }}:</label>
+                <input type="date" id="editScheduleDate" class="date-input">
+            </div>
+            <div class="days-select" id="editDaysRow">
                 <label>{{ translations.schedule.days }}:</label>
                 <div class="days-checkboxes" id="editDaysCheckboxes">
                     <label><input type="checkbox" value="0"> {{ translations.schedule.days_list.monday }}</label>

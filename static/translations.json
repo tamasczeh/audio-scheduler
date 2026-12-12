@@ -247,6 +247,19 @@
             "confirm": "Play \"{f}\" now on the speakers? It will be heard in the whole building.",
             "select_first": "Choose a file first.",
             "started": "Started on the speakers."
+        },
+        "once": {
+            "label": "When should it play?",
+            "weekly": "Every week, on the chosen days",
+            "once": "Once, on a given date",
+            "date": "Date",
+            "group_once": "One-off plays",
+            "group_expired": "Past one-off plays – deleted automatically after 30 days",
+            "badge": "one-off",
+            "expired": "past",
+            "need_date": "Choose a date.",
+            "past": "This time is already in the past.",
+            "help": "A one-off play runs whatever schedule is active (the \"Mute everything\" switch still silences it)."
         }
     },
     "hu": {
@@ -497,6 +510,19 @@
             "confirm": "Lejátszod most a(z) „{f}” fájlt a hangszórókon? Az egész épületben szólni fog.",
             "select_first": "Előbb válassz fájlt.",
             "started": "Elindítva a hangszórókon."
+        },
+        "once": {
+            "label": "Mikor szóljon?",
+            "weekly": "Minden héten, a kijelölt napokon",
+            "once": "Egyszer, egy adott napon",
+            "date": "Dátum",
+            "group_once": "Egyszeri lejátszások",
+            "group_expired": "Lejárt egyszeri lejátszások – 30 nap után maguktól törlődnek",
+            "badge": "egyszeri",
+            "expired": "lejárt",
+            "need_date": "Válassz dátumot.",
+            "past": "Ez az időpont már elmúlt.",
+            "help": "Az egyszeri lejátszás az aktív csengetési rendtől függetlenül szól (a „Minden némítása” kapcsoló viszont elnémítja)."
         }
     },
     "de": {

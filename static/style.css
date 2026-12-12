@@ -1643,3 +1643,18 @@ tr.muted td {
     white-space: nowrap;
 }
 .speaker-play-btn:hover { background: #ffebee; }
+
+/* One-off (date) schedules */
+.once-only[hidden], .weekly-only[hidden] { display: none !important; }
+.repeat-choice { flex-wrap: wrap; }
+.date-input { max-width: 14rem; }
+.schedules-table tr.group-row td {
+    background: #eef3f7;
+    color: #37474f;
+    font-weight: 700;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+}
+.schedules-table tr.group-row.expired td { background: #f2f2f2; color: #888; font-weight: 600; }
+.schedules-table tr.expired:not(.group-row) td { color: #999; background: #fafafa; }
+.schedules-table tr.expired:not(.group-row) .volume-control { opacity: 0.5; }
