@@ -1457,3 +1457,58 @@ tr.muted td {
 .status-bar ~ .container {
     margin-top: 0;
 }
+
+/* 24-hour time picker (two drop-downs) */
+.time24 {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.time24 select.time24-part {
+    width: auto;
+    min-width: 4.5rem;
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+.time24-sep {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+/* Volume: -/+ buttons, wide slider and number field */
+.volume-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+.volume-control .volume-slider {
+    width: 180px;
+    margin: 0;
+}
+.volume-control .vol-step {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.volume-control .vol-step:hover {
+    background: #e3f2fd;
+}
+.volume-control .volume-number {
+    width: 4.2rem;
+    padding: 0.3rem 0.4rem;
+    font-size: 1rem;
+    text-align: right;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+.volume-control .volume-unit {
+    font-size: 0.95rem;
+}

@@ -459,6 +459,41 @@ async function toggleMute(id) {
     }
 }
 
+// Volume control: slider, -/+ buttons (1% steps) and a number field.
+// All three show the same value; saving waits until the user stops
+// clicking for a moment, so pressing + five times saves only once.
+const volumeSaveTimers = {};
+
+function clampVolume(value) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return null;
+    return Math.min(100, Math.max(0, n));
+}
+
+function setVolumeUI(id, value) {
+    const v = clampVolume(value);
+    if (v === null) return;
+    const slider = document.getElementById(`volume-${id}`);
+    const num = document.getElementById(`volume-num-${id}`);
+    if (slider) { slider.value = v; slider.title = `${v}%`; }
+    if (num && Number(num.value) !== v) num.value = v;
+}
+
+function stepVolume(id, delta) {
+    const slider = document.getElementById(`volume-${id}`);
+    if (!slider) return;
+    setVolumeUI(id, Number(slider.value) + delta);
+    queueVolumeSave(id);
+}
+
+function queueVolumeSave(id) {
+    clearTimeout(volumeSaveTimers[id]);
+    volumeSaveTimers[id] = setTimeout(() => {
+        const slider = document.getElementById(`volume-${id}`);
+        if (slider) updateVolume(id, slider.value);
+    }, 600);
+}
+
 // Update schedule volume
 async function updateVolume(id, value) {
     try {
@@ -472,15 +507,7 @@ async function updateVolume(id, value) {
         });
         const data = await response.json();
         if (data.success) {
-            // Update the volume label
-            const slider = document.getElementById(`volume-${id}`);
-            if (slider) {
-                const label = slider.nextElementSibling;
-                if (label) {
-                    label.textContent = `${value}%`;
-                }
-                slider.title = `${value}%`;
-            }
+            setVolumeUI(id, value);
         } else {
             showMessageModal('Error', 'Error updating volume');
         }
@@ -518,7 +545,7 @@ async function loadSchedules() {
             const dayNames = schedule.days.map(d => appTranslations.days_list[dayKeys[d]]);
             const locale = mapLangToLocale(currentLang);
             const nextRun = schedule.next_run
-                ? new Date(schedule.next_run).toLocaleString(locale)
+                ? formatDateTime24(schedule.next_run)
                 : appTranslations.current_schedules.not_scheduled || 'Not scheduled';
             
             // Display filename for single files, folder name for playlists
@@ -543,11 +570,20 @@ async function loadSchedules() {
                 <td>${dayNames.join(', ')}</td>
                 <td>${nextRun}</td>
                 <td>
-                    <input type="range" min="0" max="100" value="${volumePercent}" 
-                           class="volume-slider" id="volume-${schedule.id}" 
-                           onchange="updateVolume(${schedule.id}, this.value)"
-                           title="${volumePercent}%">
-                    <span class="volume-label">${volumePercent}%</span>
+                    <div class="volume-control">
+                        <button type="button" class="vol-step" aria-label="-1%"
+                                onclick="stepVolume(${schedule.id}, -1)">−</button>
+                        <input type="range" min="0" max="100" step="1" value="${volumePercent}"
+                               class="volume-slider" id="volume-${schedule.id}"
+                               oninput="setVolumeUI(${schedule.id}, this.value)"
+                               onchange="queueVolumeSave(${schedule.id})">
+                        <button type="button" class="vol-step" aria-label="+1%"
+                                onclick="stepVolume(${schedule.id}, 1)">+</button>
+                        <input type="number" min="0" max="100" step="1" value="${volumePercent}"
+                               class="volume-number" id="volume-num-${schedule.id}"
+                               onchange="setVolumeUI(${schedule.id}, this.value); queueVolumeSave(${schedule.id})">
+                        <span class="volume-unit">%</span>
+                    </div>
                 </td>
                 <td>
                     <button class="action-btn" title="${appTranslations.current_schedules?.edit || 'Edit'}" onclick="openEditModal(${schedule.id})">
@@ -783,7 +819,7 @@ function startRealtimeClock() {
             const locale = mapLangToLocale(currentLang);
             const time = now.toLocaleTimeString(locale, { hour12: false });
             el.textContent = time;
-            el.title = now.toLocaleString(locale);
+            el.title = now.toLocaleString(locale, { hour12: false });
         } catch (e) {
             // Fallback
             el.textContent = new Date().toISOString().slice(11, 19);
@@ -794,6 +830,15 @@ function startRealtimeClock() {
 }
 
 // Map app language code to full locale
+// Date and time always in 24-hour form, independent of the computer's
+// locale: "2026.12.14. 07:17" (Hungarian) or "2026-12-14 07:17" (English).
+function formatDateTime24(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
+    if (!m) return iso || '';
+    const [, y, mo, d, h, mi] = m;
+    return (currentLang === 'hu' ? `${y}.${mo}.${d}.` : `${y}-${mo}-${d}`) + ` ${h}:${mi}`;
+}
+
 function mapLangToLocale(lang) {
     switch (lang) {
         case 'hu': return 'hu-HU';
@@ -991,7 +1036,7 @@ async function loadPlaylistSchedules() {
             `;
             
             const nextRun = schedule.next_run 
-                ? new Date(schedule.next_run).toLocaleString(mapLangToLocale(currentLang))
+                ? formatDateTime24(schedule.next_run)
                 : (appTranslations.current_schedules?.not_scheduled || 'Not scheduled');
             
             const muteTitle = schedule.is_muted 
@@ -1113,4 +1158,73 @@ async function loadPlaylistSchedules() {
     });
     // Let other code refresh it right after a change (e.g. new schedule)
     window.updateStatusBar = updateStatusBar;
+})();
+
+// 24-hour time picker: the browser's own time field follows the computer's
+// locale and may show AM/PM. Every <input type="time"> is replaced by two
+// drop-downs (hour 00-23, minute 00-59). The original input stays (hidden)
+// and still holds the value as "HH:MM", so existing code keeps working.
+(function () {
+    const pad = n => String(n).padStart(2, '0');
+    const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+    function makeSelect(max, label) {
+        const sel = document.createElement('select');
+        sel.className = 'time24-part';
+        sel.setAttribute('aria-label', label);
+        const empty = document.createElement('option');
+        empty.value = ''; empty.textContent = '--';
+        sel.appendChild(empty);
+        for (let i = 0; i <= max; i++) {
+            const o = document.createElement('option');
+            o.value = pad(i); o.textContent = pad(i);
+            sel.appendChild(o);
+        }
+        return sel;
+    }
+
+    function enhance(input) {
+        const hu = (document.documentElement.lang || '').startsWith('hu');
+        const hour = makeSelect(23, hu ? 'Óra' : 'Hour');
+        const minute = makeSelect(59, hu ? 'Perc' : 'Minute');
+        const wrap = document.createElement('span');
+        wrap.className = 'time24';
+        const sep = document.createElement('span');
+        sep.className = 'time24-sep';
+        sep.textContent = ':';
+        wrap.append(hour, sep, minute);
+        input.parentNode.insertBefore(wrap, input);
+        input.type = 'hidden';
+        // a <label for="..."> should focus the hour drop-down
+        if (input.id) {
+            document.querySelectorAll(`label[for="${input.id}"]`).forEach(l => l.htmlFor = input.id + '__hour');
+            hour.id = input.id + '__hour';
+        }
+
+        function showValue(v) {
+            const m = /^(\d{1,2}):(\d{2})/.exec(v || '');
+            hour.value = m ? pad(m[1]) : '';
+            minute.value = m ? m[2] : '';
+        }
+        // Keep the drop-downs in step when other code sets input.value
+        Object.defineProperty(input, 'value', {
+            configurable: true,
+            get() { return valueDesc.get.call(input); },
+            set(v) { valueDesc.set.call(input, v); showValue(v); }
+        });
+        function sync() {
+            // choosing only the hour fills the minute with 00
+            if (hour.value && !minute.value) minute.value = '00';
+            const v = hour.value && minute.value ? hour.value + ':' + minute.value : '';
+            valueDesc.set.call(input, v);
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        hour.addEventListener('change', sync);
+        minute.addEventListener('change', sync);
+        showValue(valueDesc.get.call(input));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('input[type="time"]').forEach(enhance);
+    });
 })();

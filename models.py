@@ -70,8 +70,12 @@ class Schedule(db.Model):
         """Calculate the next time this schedule will run"""
         from datetime import datetime, timedelta
         now = datetime.now()
-        hour, minute = map(int, self.time.split(':'))
-        today = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        # A malformed stored time (e.g. "25:99") must not break the whole list
+        try:
+            hour, minute = map(int, self.time.split(':'))
+            today = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        except (ValueError, AttributeError):
+            return None
         
         days = [
             self.monday, self.tuesday, self.wednesday,

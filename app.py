@@ -932,9 +932,8 @@ def import_schedules_csv():
                 
                 # Validate time format (HH:MM)
                 time_str = row['Time'].strip()
-                try:
-                    datetime.strptime(time_str, '%H:%M')
-                except ValueError:
+                time_str = normalize_time(time_str)
+                if not time_str:
                     return jsonify({'success': False, 'error': f'Row {row_num}: Invalid time format. Use HH:MM (e.g., 14:30)'})
                 
                 # Parse days
@@ -1046,6 +1045,31 @@ def index():
                            js_translations=js_translations)
 
 ALLOWED_AUDIO_EXTENSIONS = {'.mp3', '.wav', '.ogg', '.m4a', '.flac'}
+
+import re
+_TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+
+def is_valid_time(value):
+    """True for a 24-hour 'HH:MM' time such as '07:05' or '23:59'.
+
+    The scheduler compares times as text, so '7:5' would never ring.
+    """
+    return isinstance(value, str) and bool(_TIME_RE.match(value))
+
+def normalize_time(value):
+    """Turn '7:30', '07:30' or '07:30:00' (as Excel may write it) into '07:30'.
+
+    Returns None if it is not a real time of day.
+    """
+    m = re.match(r'^\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*$', value or '')
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        return None
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
+
+def is_valid_days(days):
+    """True for a non-empty list of weekday numbers 0 (Monday) .. 6 (Sunday)."""
+    return (isinstance(days, list) and len(days) > 0 and
+            all(isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6 for d in days))
 
 def safe_audio_filename(name):
     """Return a plain audio file name that stays inside the uploads folder, or None.
@@ -1161,6 +1185,10 @@ def schedule_audio():
 
     if not time or not days:
         return jsonify({'error': 'Missing time or days'}), 400
+    if not is_valid_time(time):
+        return jsonify({'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
+    if not is_valid_days(days):
+        return jsonify({'error': 'Invalid days'}), 400
 
     # Get active schedule list
     active_list = ScheduleList.query.filter_by(is_active=True).first()
@@ -1225,6 +1253,10 @@ def add_playlist_schedule():
         
         if not folder_path or not time or not days:
             return jsonify({'error': 'Missing required fields: folder_path, time, or days'}), 400
+        if not is_valid_time(time):
+            return jsonify({'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
+        if not is_valid_days(days):
+            return jsonify({'error': 'Invalid days'}), 400
         
         # Validate folder exists and has audio files
         full_folder_path = APP_ROOT.joinpath(folder_path)
@@ -1405,6 +1437,10 @@ def update_schedule(schedule_id):
     # Basic validation
     if not new_time or not isinstance(new_days, list):
         return jsonify({'success': False, 'error': 'Invalid update payload'}), 400
+    if not is_valid_time(new_time):
+        return jsonify({'success': False, 'error': 'Invalid time, use HH:MM (00:00-23:59)'}), 400
+    if not is_valid_days(new_days):
+        return jsonify({'success': False, 'error': 'Invalid days'}), 400
 
     # Update fields
     schedule.time = new_time
