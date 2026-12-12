@@ -1757,3 +1757,9 @@ tr.muted td {
 .cal-howto ol { margin: 0.25rem 0 0 1.2rem; padding: 0; line-height: 1.5; color: #444; }
 .cal-howto li { margin-bottom: 0.3rem; }
 .cal-years h2, .cal-howto h2 { margin-top: 0; }
+/* School year form: date fields and button in one line, same height */
+.year-form { align-items: flex-end; }
+.year-form .date-input, .year-form #addYearBtn { height: 2.6rem; box-sizing: border-box; }
+.year-form .date-input { padding: 0.3rem 0.6rem; font-size: 1rem; }
+.year-form #addYearBtn { padding: 0 1.2rem; }
+.year-form .year-actions { gap: 0.5rem; }
