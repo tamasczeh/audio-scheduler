@@ -1391,3 +1391,33 @@ tr.muted td {
     background: #ddd;
     border-radius: 3px;
 }
+
+/* Show / hide password ("eye") button */
+.password-wrap {
+    position: relative;
+    display: block;
+}
+.password-wrap input {
+    padding-right: 3rem;
+}
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    padding: 0.35rem;
+    margin: 0;
+    width: auto;
+    box-shadow: none;
+    color: #666;
+    cursor: pointer;
+    line-height: 0;
+}
+.password-toggle:hover,
+.password-toggle:focus-visible {
+    color: var(--secondary-color, #2196f3);
+    background: none;
+    transform: translateY(-50%);
+}
