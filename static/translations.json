@@ -46,6 +46,37 @@
                 "select_file_error": "Please select a CSV file first",
                 "importing": "Importing...",
                 "exporting": "Exporting..."
+            },
+            "general": "General",
+            "default_lang": "Default language of the program",
+            "default_lang_help": "A new browser opens the program in this language. The language menu at the top only changes the current browser.",
+            "saved": "Saved.",
+            "backups": {
+                "title": "Backups",
+                "description": "A backup is made automatically before deleting, importing, using the schedule builder and restoring (the last 50 are kept). Any of them can be restored.",
+                "create": "Back up now",
+                "restore": "Restore",
+                "none": "No backups yet.",
+                "confirm": "Restore the state of {t}? The current state is backed up first, so this can be undone too.",
+                "restored": "Restored.",
+                "created": "Backup made.",
+                "reasons": {
+                    "manual": "manual backup",
+                    "builder": "before schedule builder",
+                    "delete": "before delete",
+                    "list-delete": "before deleting a schedule",
+                    "import": "before import",
+                    "restore": "before restore",
+                    "year-delete": "before deleting a school year"
+                }
+            },
+            "network": {
+                "title": "Network access",
+                "description": "Use this address to open the program from other devices on the local network:",
+                "ip": "Local IP address:",
+                "url": "Address:",
+                "note": "Devices must be on the same local network and the firewall must allow port 5000.",
+                "loading": "Loading…"
             }
         },
         "upload": {
@@ -392,6 +423,23 @@
             "ev_pre": "signal",
             "new_option": "New schedule",
             "new_name": "Name of the new schedule"
+        },
+        "messages": {},
+        "days_ui": {
+            "workdays": "Weekdays (Mon–Fri)",
+            "short": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+            ],
+            "mon_fri": "Mon–Fri",
+            "every_day": "every day",
+            "label": "Name (optional)",
+            "label_ph": "e.g. Lesson 1 – start"
         }
     },
     "hu": {
@@ -441,6 +489,37 @@
                 "select_file_error": "Először válasszon ki egy CSV fájlt",
                 "importing": "Importálás...",
                 "exporting": "Exportálás..."
+            },
+            "general": "Általános",
+            "default_lang": "A program alapértelmezett nyelve",
+            "default_lang_help": "Ezen a nyelven nyílik meg a program egy új böngészőben. A fenti nyelvválasztó csak az adott böngészőre vonatkozik.",
+            "saved": "Elmentve.",
+            "backups": {
+                "title": "Biztonsági mentések",
+                "description": "A program automatikusan mentést készít törlés, importálás, a Csengetési rend készítő használata és visszaállítás előtt (az utolsó 50 mentés marad meg). Bármelyik visszaállítható.",
+                "create": "Mentés most",
+                "restore": "Visszaállítás",
+                "none": "Még nincs biztonsági mentés.",
+                "confirm": "Visszaállítod a(z) {t} állapotot? A mostani állapotról előtte mentés készül, így ez is visszavonható.",
+                "restored": "Visszaállítva.",
+                "created": "Mentés elkészült.",
+                "reasons": {
+                    "manual": "kézi mentés",
+                    "builder": "Csengetési rend készítő előtt",
+                    "delete": "törlés előtt",
+                    "list-delete": "rend törlése előtt",
+                    "import": "importálás előtt",
+                    "restore": "visszaállítás előtt",
+                    "year-delete": "tanév törlése előtt"
+                }
+            },
+            "network": {
+                "title": "Elérés a hálózatról",
+                "description": "A program a helyi hálózat más gépeiről is elérhető ezen a címen:",
+                "ip": "Helyi IP-cím:",
+                "url": "Cím:",
+                "note": "A gépeknek ugyanazon a helyi hálózaton kell lenniük, és a tűzfalnak engedélyeznie kell az 5000-es portot.",
+                "loading": "Betöltés…"
             }
         },
         "upload": {
@@ -787,363 +866,106 @@
             "ev_pre": "jelzés",
             "new_option": "Új rend",
             "new_name": "Az új rend neve"
-        }
-    },
-    "de": {
-        "title": "Audio Scheduler",
-        "login": {
-            "username": "Benutzername",
-            "password": "Passwort",
-            "submit": "Anmelden",
-            "error": {
-                "title": "Anmeldung fehlgeschlagen",
-                "message": "Ungültiger Benutzername oder Passwort",
-                "server_error": "Ein Fehler ist aufgetreten. Bitte erneut versuchen",
-                "ok": "OK"
-            }
         },
-        "navigation": {
-            "dashboard": "Übersicht",
-            "settings": "Einstellungen",
-            "github": "GitHub",
-            "logout": "Abmelden"
+        "messages": {
+            "Error": "Hiba",
+            "Success": "Kész",
+            "Info": "Információ",
+            "Failed to create list": "Nem sikerült létrehozni a rendet.",
+            "Failed to activate list": "Nem sikerült aktiválni a rendet.",
+            "Failed to rename list": "Nem sikerült átnevezni a rendet.",
+            "Please select a file first": "Előbb válassz ki egy fájlt.",
+            "File uploaded successfully!": "A fájl feltöltése sikerült.",
+            "Error uploading file: {x}": "Hiba a feltöltésnél: {x}",
+            "Please select an audio file first": "Előbb válassz ki egy hangfájlt.",
+            "Failed to load audio file": "Nem sikerült betölteni a hangfájlt.",
+            "Failed to play audio file: {x}": "Nem sikerült lejátszani a hangfájlt: {x}",
+            "Please upload and select an audio file": "Tölts fel és válassz ki egy hangfájlt.",
+            "Please select a time": "Add meg az időpontot.",
+            "Please select at least one day": "Jelölj ki legalább egy napot.",
+            "Schedule added successfully!": "Az ütemezés elmentve.",
+            "Error adding schedule: {x}": "Nem sikerült menteni: {x}",
+            "Error deleting schedule": "Nem sikerült törölni az ütemezést.",
+            "Error deleting item": "Nem sikerült törölni.",
+            "Error toggling mute status": "Nem sikerült a némítás átállítása.",
+            "Error updating volume": "Nem sikerült a hangerő mentése.",
+            "Please select time and at least one day": "Add meg az időpontot, és jelölj ki legalább egy napot.",
+            "Failed to update schedule": "Nem sikerült menteni a módosítást.",
+            "Failed to change language": "Nem sikerült nyelvet váltani.",
+            "Failed to add playlist schedule": "Nem sikerült menteni a lejátszási lista ütemezését.",
+            "Please select a folder and time": "Válassz mappát és időpontot.",
+            "Playlist schedule added successfully": "A lejátszási lista ütemezése elmentve.",
+            "Audio file not found": "A hangfájl nem található.",
+            "Audio file not found: {x}": "A hangfájl nem található: {x}",
+            "Cannot delete the last schedule list": "Az utolsó csengetési rend nem törölhető.",
+            "Choose a schedule": "Válassz csengetési rendet.",
+            "Days must be 1-365": "A napok száma 1 és 365 között lehet.",
+            "Failed to schedule playlist": "Nem sikerült ütemezni a lejátszási listát.",
+            "Database error: {x}": "Adatbázis-hiba: {x}",
+            "Export failed: {x}": "Az exportálás nem sikerült: {x}",
+            "Failed to add playlist schedule: {x}": "Nem sikerült menteni a lejátszási listát: {x}",
+            "Failed to get playlist folders: {x}": "Nem sikerült beolvasni a mappákat: {x}",
+            "File must be a CSV file": "CSV fájlt válassz.",
+            "Import failed: {x}": "Az importálás nem sikerült: {x}",
+            "Invalid time: {x}": "Hibás időpont: {x}",
+            "Missing required columns: {x}": "Hiányzó oszlopok: {x}",
+            "Row {n}: Audio file cannot be empty": "{n}. sor: hiányzik a hangfájl.",
+            "Row {n}: Invalid day name \"{x}\". Use Monday, Tuesday, etc.": "{n}. sor: hibás napnév („{x}”). Használd: Monday, Tuesday stb.",
+            "Row {n}: Invalid time format. Use HH:MM (e.g., 14:30)": "{n}. sor: hibás időformátum. Használd: ÓÓ:PP (pl. 14:30).",
+            "Row {n}: {x}": "{n}. sor: {x}",
+            "Invalid current password": "Hibás a jelenlegi jelszó.",
+            "Invalid date": "Hibás dátum.",
+            "Invalid date range": "Hibás dátumtartomány.",
+            "Invalid date, use YYYY-MM-DD": "Hibás dátum.",
+            "This date and time is already in the past": "Ez az időpont már elmúlt.",
+            "Invalid days": "Hibás napok.",
+            "Invalid file name": "Hibás fájlnév.",
+            "Invalid kind": "Hibás típus.",
+            "Invalid mode": "Hibás beállítás.",
+            "Invalid schedule data": "Hibás ütemezési adatok.",
+            "Invalid time, use HH:MM": "Hibás időpont (ÓÓ:PP).",
+            "Invalid time, use HH:MM (00:00-23:59)": "Hibás időpont (00:00–23:59).",
+            "Invalid type": "Hibás típus.",
+            "Invalid update payload": "Hibás adatok.",
+            "Invalid username or password": "Hibás felhasználónév vagy jelszó.",
+            "Invalid weekday": "Hibás nap.",
+            "It overlaps another school year": "Átfedésben van egy másik tanévvel.",
+            "Login required": "Be kell jelentkezni.",
+            "Missing required fields: folder_path, time, or days": "Hiányzik a mappa, az időpont vagy a napok.",
+            "Missing time or days": "Hiányzik az időpont vagy a napok.",
+            "Name is required": "Adj meg egy nevet.",
+            "No active schedule list found": "Nincs aktív csengetési rend.",
+            "No audio files found in the selected folder": "A kiválasztott mappában nincs hangfájl.",
+            "No file part": "Nincs kiválasztott fájl.",
+            "No file selected": "Nincs kiválasztott fájl.",
+            "No file uploaded": "Nincs feltöltött fájl.",
+            "No selected file": "Nincs kiválasztott fájl.",
+            "Nothing to save": "Nincs mit menteni.",
+            "No valid schedules found in CSV file": "A CSV fájlban nincs érvényes ütemezés.",
+            "Only audio files (mp3, wav, ogg, m4a, flac) can be uploaded": "Csak hangfájl tölthető fel (mp3, wav, ogg, m4a, flac).",
+            "Playlist folder not found": "A mappa nem található.",
+            "The last day must be after the first day (within a year)": "Az utolsó napnak az első nap után kell lennie (egy éven belül).",
+            "Too long": "Túl hosszú időszak.",
+            "Unable to determine IP": "Nem sikerült megállapítani az IP-címet.",
+            "Unknown language": "Ismeretlen nyelv.",
+            "Volume must be 0.0-1.0": "A hangerő 0 és 100% között lehet.",
+            "Volume must be between 0.0 and 1.0": "A hangerő 0 és 100% között lehet."
         },
-        "settings": {
-            "title": "Einstellungen",
-            "new_username": "Neuer Benutzername",
-            "current_password": "Aktuelles Passwort",
-            "new_password": "Neues Passwort",
-            "confirm_password": "Passwort bestätigen",
-            "save_button": "Änderungen speichern",
-            "password_mismatch": "Die neuen Passwörter stimmen nicht überein",
-            "update_success": "Einstellungen erfolgreich aktualisiert",
-            "update_error": "Einstellungen konnten nicht aktualisiert werden",
-            "server_error": "Ein Fehler ist aufgetreten. Bitte erneut versuchen",
-            "export": {
-                "title": "Zeitpläne exportieren",
-                "description": "Laden Sie Ihre aktuelle Zeitplanliste als CSV-Datei für Backup- oder Analysezwecke herunter.",
-                "button": "Aktuelle Zeitpläne als CSV exportieren",
-                "success": "Zeitpläne erfolgreich exportiert!",
-                "error": "Export fehlgeschlagen"
-            },
-            "import": {
-                "title": "Zeitpläne importieren",
-                "description": "Laden Sie eine CSV-Datei hoch, um Ihre aktuelle Zeitplanliste zu ersetzen. Dies löscht alle vorhandenen Zeitpläne und importiert die neuen.",
-                "choose_file": "CSV-Datei auswählen",
-                "button": "Zeitpläne aus CSV importieren",
-                "warning": "Warnung: Dies ersetzt dauerhaft alle Zeitpläne in Ihrer aktuellen Liste. Erstellen Sie zuerst ein Backup durch Exportieren!",
-                "select_file_error": "Bitte wählen Sie zuerst eine CSV-Datei aus",
-                "importing": "Importiere...",
-                "exporting": "Exportiere..."
-            }
-        },
-        "upload": {
-            "title": "Audio-Datei hochladen",
-            "choose_file": "Audio-Datei zum Hochladen auswählen",
-            "button": "Hochladen"
-        },
-        "schedule": {
-            "title": "Audio planen",
-            "select_file": "Datei auswählen",
-            "time": "Zeit",
-            "days": "Tage",
-            "days_list": {
-                "monday": "Montag",
-                "tuesday": "Dienstag",
-                "wednesday": "Mittwoch",
-                "thursday": "Donnerstag",
-                "friday": "Freitag",
-                "saturday": "Samstag",
-                "sunday": "Sonntag"
-            },
-            "add_button": "Plan hinzufügen"
-        },
-        "playlist": {
-            "title": "Wiedergabeliste planen",
-            "tab_title": "Wiedergabelisten",
-            "schedules_tab": "Zeitpläne",
-            "folder": "Wiedergabeliste-Ordner",
-            "select_folder": "Wählen Sie einen Wiedergabeliste-Ordner",
-            "duration": "Dauer (Minuten)",
-            "duration_help": "Leer lassen für unbegrenzte Dauer",
-            "track_interval": "Intervall zwischen Tracks (Sekunden)",
-            "max_tracks": "Max. Tracks",
-            "max_tracks_help": "Leer lassen für unbegrenzte Tracks",
-            "shuffle": "Zufällige/Gemischte Wiedergabe",
-            "shuffle_enabled": "Aktiviert",
-            "shuffle_disabled": "Deaktiviert",
-            "config_duration": "Dauer",
-            "config_tracks": "Max Tracks",
-            "config_interval": "Intervall",
-            "config_shuffle": "Zufällig",
-            "unlimited": "Unbegrenzt",
-            "time": "Startzeit",
-            "days": "Tage",
-            "add_button": "Wiedergabeliste-Plan hinzufügen",
-            "no_folders": "Keine Wiedergabeliste-Ordner gefunden",
-            "folder_preview": "Audio-Dateien:",
-            "current_title": "Aktive Wiedergabeliste-Pläne",
-            "current_folder": "Ordner",
-            "current_time": "Zeit",
-            "current_days": "Tage",
-            "current_properties": "Eigenschaften",
-            "current_next_run": "Nächste Ausführung",
-            "current_action": "Aktion"
-        },
-        "current_schedules": {
-            "title": "Aktuelle Pläne",
-            "file": "Datei",
-            "time": "Zeit",
-            "days": "Tage",
-            "next_run": "Nächste Ausführung",
-            "not_scheduled": "Nicht geplant",
-            "delete": "Löschen",
-            "action": "Aktion",
-            "mute": "Stummschalten",
-            "unmute": "Aktivieren",
-            "volume": "Lautstärke",
-            "edit": "Bearbeiten"
-        },
-        "modals": {
-            "delete": {
-                "title": "Löschen bestätigen",
-                "message": "Möchten Sie diesen Eintrag wirklich löschen?",
-                "confirm": "Löschen",
-                "cancel": "Abbrechen"
-            },
-            "info": {
-                "title": "Info",
-                "ok": "OK"
-            },
-            "edit": {
-                "title": "Plan bearbeiten",
-                "save": "Speichern"
-            }
-        },
-        "schedule_lists": {
-            "title": "Plan-Listen",
-            "new_list": "Neue Liste",
-            "create": "Erstellen",
-            "rename": "Umbenennen",
-            "delete_list": "Liste löschen",
-            "active": "Aktiv",
-            "name_prompt": "Listenname eingeben:",
-            "rename_prompt": "Neuen Namen eingeben:"
-        },
-        "footer": {
-            "made_with": "Gemacht mit",
-            "by": "von"
-        },
-        "manual": {
-            "title": "Benutzerhandbuch",
-            "overview": {
-                "title": "Überblick",
-                "body": "Audio Scheduler ermöglicht das Hochladen von Audiodateien und das Planen für bestimmte Zeiten und Tage. Ideal für Schulglocken, Ansagen und zeitgesteuerte Hinweise."
-            },
-            "install": {
-                "title": "Installation",
-                "manual_title": "Manuelle Installation",
-                "manual_body": "Python installieren, dann 'pip install -r requirements.txt', 'flask db upgrade' und 'python app.py' starten.",
-                "docker_title": "Docker",
-                "docker_body": "Mit 'docker build -t audioscheduler .' bauen und mit persistenten Volumes starten, dann http://localhost:5000 öffnen."
-            },
-            "usage": {
-                "title": "Verwendung",
-                "upload_title": "Audio hochladen",
-                "upload_body": "Wählen Sie eine Audiodatei und klicken Sie auf Hochladen. Die Datei erscheint in der Auswahl.",
-                "schedule_title": "Plan erstellen",
-                "schedule_body": "Datei wählen, Zeit einstellen, Tage auswählen und Plan hinzufügen.",
-                "lists_title": "Plan-Listen (Tabs)",
-                "lists_body": "Verwalten Sie mehrere Plan-Listen über Tabs. Nur die aktive Liste spielt ab.",
-                "mute_title": "Stummschalten",
-                "mute_body": "Über das Lautsprecher-Symbol einen Plan stummschalten oder aktivieren.",
-                "edit_title": "Plan bearbeiten",
-                "edit_body": "Mit dem Stift-Symbol Zeit und Tage anpassen und speichern.",
-                "delete_title": "Plan löschen",
-                "delete_body": "Papierkorb anklicken und im Modal bestätigen."
-            },
-            "settings": {
-                "title": "Einstellungen & Anmeldung",
-                "body": "Benutzername und Passwort unter Einstellungen ändern. Sprache oben im Header umschalten."
-            }
-        }
-    },
-    "es": {
-        "title": "Programador de Audio",
-        "login": {
-            "username": "Usuario",
-            "password": "Contraseña",
-            "submit": "Entrar",
-            "error": {
-                "title": "Error de inicio",
-                "message": "Usuario o contraseña inválidos",
-                "server_error": "Ha ocurrido un error. Inténtalo de nuevo",
-                "ok": "OK"
-            }
-        },
-        "navigation": {
-            "dashboard": "Panel",
-            "settings": "Ajustes",
-            "github": "GitHub",
-            "logout": "Salir"
-        },
-        "settings": {
-            "title": "Ajustes",
-            "new_username": "Nuevo usuario",
-            "current_password": "Contraseña actual",
-            "new_password": "Nueva contraseña",
-            "confirm_password": "Confirmar contraseña",
-            "save_button": "Guardar cambios",
-            "password_mismatch": "Las nuevas contraseñas no coinciden",
-            "update_success": "Ajustes actualizados",
-            "update_error": "No se pudieron actualizar los ajustes",
-            "server_error": "Ha ocurrido un error. Inténtalo de nuevo",
-            "export": {
-                "title": "Exportar horarios",
-                "description": "Descarga tu lista de horarios actual como archivo CSV para respaldo o análisis.",
-                "button": "Exportar horarios actuales a CSV",
-                "success": "¡Horarios exportados exitosamente!",
-                "error": "Error en exportación"
-            },
-            "import": {
-                "title": "Importar horarios",
-                "description": "Sube un archivo CSV para reemplazar tu lista de horarios actual. Esto eliminará todos los horarios existentes e importará los nuevos.",
-                "choose_file": "Elegir archivo CSV",
-                "button": "Importar horarios desde CSV",
-                "warning": "Advertencia: Esto reemplazará permanentemente todos los horarios en tu lista actual. ¡Asegúrate de exportar un respaldo primero!",
-                "select_file_error": "Por favor selecciona un archivo CSV primero",
-                "importing": "Importando...",
-                "exporting": "Exportando..."
-            }
-        },
-        "upload": {
-            "title": "Subir archivo de audio",
-            "choose_file": "Elegir archivo de audio para subir",
-            "button": "Subir"
-        },
-        "schedule": {
-            "title": "Programar audio",
-            "select_file": "Seleccionar archivo",
-            "time": "Hora",
-            "days": "Días",
-            "days_list": {
-                "monday": "Lunes",
-                "tuesday": "Martes",
-                "wednesday": "Miércoles",
-                "thursday": "Jueves",
-                "friday": "Viernes",
-                "saturday": "Sábado",
-                "sunday": "Domingo"
-            },
-            "add_button": "Añadir programación"
-        },
-        "playlist": {
-            "title": "Crear programación de lista",
-            "tab_title": "Listas de reproducción",
-            "schedules_tab": "Programaciones",
-            "folder": "Carpeta de lista",
-            "select_folder": "Seleccionar una carpeta de lista de reproducción",
-            "duration": "Duración (minutos)",
-            "duration_help": "Dejar vacío para duración ilimitada",
-            "track_interval": "Intervalo entre pistas (segundos)",
-            "max_tracks": "Máximo de pistas",
-            "max_tracks_help": "Dejar vacío para pistas ilimitadas",
-            "shuffle": "Reproducción aleatoria/mezclada",
-            "shuffle_enabled": "Habilitado",
-            "shuffle_disabled": "Deshabilitado",
-            "config_duration": "Duración",
-            "config_tracks": "Max pistas",
-            "config_interval": "Intervalo",
-            "config_shuffle": "Aleatorio",
-            "unlimited": "Ilimitado",
-            "time": "Hora de inicio",
-            "days": "Días",
-            "add_button": "Añadir programación de lista",
-            "no_folders": "No se encontraron carpetas de listas",
-            "folder_preview": "Archivos de audio:",
-            "current_title": "Programaciones de lista activas",
-            "current_folder": "Carpeta",
-            "current_time": "Hora",
-            "current_days": "Días",
-            "current_properties": "Propiedades",
-            "current_next_run": "Próxima ejecución",
-            "current_action": "Acción"
-        },
-        "current_schedules": {
-            "title": "Programaciones actuales",
-            "file": "Archivo",
-            "time": "Hora",
-            "days": "Días",
-            "next_run": "Próxima ejecución",
-            "not_scheduled": "No programado",
-            "delete": "Eliminar",
-            "action": "Acción",
-            "mute": "Silenciar",
-            "unmute": "Activar sonido",
-            "edit": "Editar"
-        },
-        "modals": {
-            "delete": {
-                "title": "Confirmar eliminación",
-                "message": "¿Seguro que deseas eliminar esta programación?",
-                "confirm": "Eliminar",
-                "cancel": "Cancelar"
-            },
-            "info": {
-                "title": "Información",
-                "ok": "OK"
-            },
-            "edit": {
-                "title": "Editar programación",
-                "save": "Guardar"
-            }
-        },
-        "schedule_lists": {
-            "title": "Listas de programación",
-            "new_list": "Nueva lista",
-            "create": "Crear",
-            "rename": "Renombrar",
-            "delete_list": "Eliminar lista",
-            "active": "Activa",
-            "name_prompt": "Introduce el nombre de la lista:",
-            "rename_prompt": "Introduce el nuevo nombre:"
-        },
-        "footer": {
-            "made_with": "Hecho con",
-            "by": "por"
-        },
-        "manual": {
-            "title": "Manual de usuario",
-            "overview": {
-                "title": "Descripción",
-                "body": "Programador de Audio permite subir archivos de audio y programarlos para horas y días específicos. Ideal para timbres escolares, avisos y recordatorios temporizados."
-            },
-            "install": {
-                "title": "Instalación",
-                "manual_title": "Instalación manual",
-                "manual_body": "Instala Python, ejecuta 'pip install -r requirements.txt', 'flask db upgrade' y luego 'python app.py'.",
-                "docker_title": "Docker",
-                "docker_body": "Construye con 'docker build -t audioscheduler .' y ejecuta con volúmenes persistentes. Abre http://localhost:5000."
-            },
-            "usage": {
-                "title": "Uso",
-                "upload_title": "Subir audio",
-                "upload_body": "Elige un archivo de audio y pulsa Subir. El archivo aparecerá en la lista.",
-                "schedule_title": "Crear programación",
-                "schedule_body": "Selecciona archivo, elige hora, días y añade la programación.",
-                "lists_title": "Listas (pestañas)",
-                "lists_body": "Gestiona varias listas de programación con pestañas. Solo la activa reproduce.",
-                "mute_title": "Silenciar",
-                "mute_body": "Usa el icono de altavoz para silenciar o activar una programación.",
-                "edit_title": "Editar programación",
-                "edit_body": "Pulsa el icono de lápiz para cambiar hora y días. Guarda para aplicar.",
-                "delete_title": "Eliminar programación",
-                "delete_body": "Pulsa el icono de papelera y confirma en el modal."
-            },
-            "settings": {
-                "title": "Ajustes e inicio de sesión",
-                "body": "Cambia usuario y contraseña en Ajustes. Cambia el idioma en el encabezado."
-            }
+        "days_ui": {
+            "workdays": "Munkanapok (H–P)",
+            "short": [
+                "H",
+                "K",
+                "Sze",
+                "Cs",
+                "P",
+                "Szo",
+                "V"
+            ],
+            "mon_fri": "H–P",
+            "every_day": "minden nap",
+            "label": "Megnevezés (nem kötelező)",
+            "label_ph": "pl. 1. óra – becsengő"
         }
     }
 }

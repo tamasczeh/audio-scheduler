@@ -71,7 +71,7 @@
             if (data.success) {
                 window.location.href = '/';
             } else {
-                showLoginErrorModal(data.error || appTranslations.login.error.message);
+                showLoginErrorModal(data.error ? trMsg(data.error) : appTranslations.login.error.message);
             }
         } catch (error) {
             showLoginErrorModal(appTranslations.login.error.server_error);

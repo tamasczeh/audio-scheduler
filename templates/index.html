@@ -96,6 +96,10 @@
                         </label>
                         <input type="date" id="dateInput" class="date-input">
                     </div>
+                    <div class="form-group label-group">
+                        <label for="labelInput">{{ translations.days_ui.label if translations.days_ui else 'Name' }}</label>
+                        <input type="text" id="labelInput" maxlength="100" placeholder="{{ translations.days_ui.label_ph if translations.days_ui else '' }}">
+                    </div>
                     </div>
 
                     <div class="form-group weekly-only" data-prefix="file">
@@ -308,6 +312,10 @@
                     <label><input type="radio" name="editKind" value="bell"> 🔔 {{ translations.kind.bell if translations.kind else 'Bell' }}</label>
                     <label><input type="radio" name="editKind" value="music"> 🎵 {{ translations.kind.music if translations.kind else 'Music' }}</label>
                 </div>
+            </div>
+            <div class="time-select">
+                <label for="editLabel">{{ translations.days_ui.label if translations.days_ui else 'Name' }}:</label>
+                <input type="text" id="editLabel" maxlength="100" placeholder="{{ translations.days_ui.label_ph if translations.days_ui else '' }}">
             </div>
             <div class="time-select" id="editDateRow" style="display:none;">
                 <label for="editScheduleDate">{{ translations.once.date if translations.once else 'Date' }}:</label>

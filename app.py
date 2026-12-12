@@ -429,7 +429,7 @@ migrate = Migrate(app, db)
 # versions with db.create_all, which never adds columns to an existing table)
 # get them automatically at start-up; existing schedules stay untouched.
 NEW_COLUMNS = {
-    'schedule': [('kind', 'VARCHAR(10)'), ('run_date', 'VARCHAR(10)')],
+    'schedule': [('kind', 'VARCHAR(10)'), ('run_date', 'VARCHAR(10)'), ('label', 'VARCHAR(100)')],
 }
 
 def upgrade_database():
@@ -639,29 +639,64 @@ def serve_audio(filename):
     """Serve audio files for preview"""
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
+LANGUAGES = ('hu', 'en')
+LANG_COOKIE = 'lang'
+
+
+def default_lang():
+    """The school's default language (Settings), Hungarian if not set."""
+    try:
+        row = db.session.get(AppSetting, 'default_lang')
+        if row and row.value in LANGUAGES:
+            return row.value
+    except Exception:
+        pass
+    return 'hu'
+
+
+def get_lang():
+    """Language of this browser: chosen in this session, else remembered in a
+    cookie, else the school's default."""
+    lang = session.get('lang')
+    if lang in LANGUAGES:
+        return lang
+    lang = request.cookies.get(LANG_COOKIE)
+    if lang in LANGUAGES:
+        return lang
+    return default_lang()
+
+
 @app.route('/set-language/<lang>')
 def set_language(lang):
-    """Set UI language in session.
-    If the requested language isn't currently loaded, attempt to reload translations from disk
-    so newly added languages in translations.json are recognized without restarting the server.
-    """
-    global TRANSLATIONS
-    if lang not in TRANSLATIONS:
-        try:
-            with open(TRANSLATIONS_PATH, 'r', encoding='utf-8') as f:
-                TRANSLATIONS = json.load(f)
-        except Exception:
-            # If reload fails, still set the session; views will fallback to English
-            pass
+    """Switch the language of this browser (remembered for a year)."""
+    if lang not in LANGUAGES:
+        return jsonify({'success': False, 'error': 'Unknown language'}), 400
     session['lang'] = lang
+    resp = jsonify({'success': True})
+    resp.set_cookie(LANG_COOKIE, lang, max_age=365 * 24 * 3600, samesite='Lax')
+    return resp
+
+
+@app.route('/settings/default_language', methods=['POST'])
+@login_required
+def set_default_language():
+    lang = (request.get_json(silent=True) or {}).get('lang')
+    if lang not in LANGUAGES:
+        return jsonify({'success': False, 'error': 'Unknown language'}), 400
+    row = db.session.get(AppSetting, 'default_lang') or AppSetting(key='default_lang')
+    row.value = lang
+    db.session.add(row)
+    db.session.commit()
+    logger.info(f"Default language set to {lang} (by {session.get('username')})")
     return jsonify({'success': True})
+
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'GET':
         if 'logged_in' in session:
             return redirect(url_for('index'))
-        current_lang = session.get('lang', 'en')
+        current_lang = get_lang()
         translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
         js_translations = json.dumps({
             'login': translations.get('login', {})
@@ -690,7 +725,7 @@ def login():
 @login_required
 def manual():
     # Render the manual page with current language translations
-    current_lang = session.get('lang', 'en')
+    current_lang = get_lang()
     translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
     return render_template('manual.html', 
                            translations=translations,
@@ -705,7 +740,7 @@ def logout():
 @app.route('/settings')
 @login_required
 def settings():
-    current_lang = session.get('lang', 'en')
+    current_lang = get_lang()
     translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
     js_translations = json.dumps({
         'settings': translations.get('settings', {})
@@ -713,6 +748,7 @@ def settings():
     return render_template('settings.html', 
                            translations=translations,
                            current_lang=current_lang,
+                           default_lang=default_lang(),
                            js_translations=js_translations)
 
 @app.route('/settings/update', methods=['POST'])
@@ -898,6 +934,8 @@ def import_schedules_csv():
             # Schedules automatically picked up from database
             # Just delete from database and new schedules will be used automatically
             
+            # Keep a copy of the current state before replacing it
+            backup_database('import')
             # Delete existing schedules from database
             Schedule.query.filter_by(schedule_list_id=active_list.id).delete()
             
@@ -947,7 +985,7 @@ def index():
                         and f != '.gitkeep']  # Exclude .gitkeep file
     
     # Get current language from session or default to English
-    current_lang = session.get('lang', 'en')
+    current_lang = get_lang()
     translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
     
     # Pre-serialize the translations data needed for JavaScript
@@ -956,6 +994,7 @@ def index():
         'days_list': translations['schedule']['days_list'],
         'kind': translations.get('kind', {}),
         'once': translations.get('once', {}),
+        'days_ui': translations.get('days_ui', {}),
         'play_now': translations.get('play_now', {}),
            'current_schedules': translations['current_schedules'],
            'schedule_lists': translations.get('schedule_lists', {}),
@@ -1138,6 +1177,7 @@ def schedule_audio():
         # one-off schedules belong to no list: they play whatever list is active
         schedule_list_id=None if run_date else active_list.id,
         run_date=run_date,
+        label=str(data.get('label') or '').strip()[:100] or None,
         filename=filename,
         time=time,
         monday=0 in days,
@@ -1376,6 +1416,11 @@ def list_uploaded_files():
                   if os.path.isfile(os.path.join(folder, f)) and f != '.gitkeep')
 
 
+BACKUP_KEEP = 50
+BACKUP_THROTTLED = ('delete',)
+BACKUP_NAME_RE = re.compile(r'^schedules-(\d{8})-(\d{6})-([a-z-]+?)(?:-\d+)?\.db$')
+
+
 def backup_database(reason):
     """Copy the database to instance/backups/ before a big change.
     Keeps the newest 30 copies. Returns the file name or None."""
@@ -1385,6 +1430,14 @@ def backup_database(reason):
         return None
     folder = APP_ROOT.joinpath('instance', 'backups')
     folder.mkdir(exist_ok=True)
+    # Deleting several items one after the other needs only one backup
+    if reason in BACKUP_THROTTLED:
+        for f in folder.glob(f'schedules-*-{reason}*.db'):
+            m = BACKUP_NAME_RE.match(f.name)
+            if m and m.group(3) == reason:
+                made = datetime.strptime(m.group(1) + m.group(2), '%Y%m%d%H%M%S')
+                if (datetime.now() - made).total_seconds() < 600:
+                    return None
     name = f"schedules-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{reason}.db"
     n = 2
     while folder.joinpath(name).exists():
@@ -1396,7 +1449,7 @@ def backup_database(reason):
     except Exception as e:
         logger.error(f"Database backup failed: {e}")
         return None
-    old = sorted(folder.glob('schedules-*.db'))[:-30]
+    old = sorted(folder.glob('schedules-*.db'))[:-BACKUP_KEEP]
     for f in old:
         f.unlink(missing_ok=True)
     logger.info(f"💾 Database backup: {name}")
@@ -1406,7 +1459,7 @@ def backup_database(reason):
 @app.route('/builder')
 @login_required
 def builder_page():
-    current_lang = session.get('lang', 'en')
+    current_lang = get_lang()
     translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
     lists = ScheduleList.query.order_by(ScheduleList.id).all()
     saved = {}
@@ -1420,6 +1473,7 @@ def builder_page():
     js_translations = json.dumps({
         'builder': translations.get('builder', {}),
         'days_list': translations.get('schedule', {}).get('days_list', {}),
+        'days_ui': translations.get('days_ui', {}),
     })
     return render_template('builder.html', translations=translations, current_lang=current_lang,
                            js_translations=js_translations, audio_files=list_uploaded_files(),
@@ -1446,11 +1500,12 @@ def builder_apply():
     clean = []
     for ev in events:
         t, f = (ev or {}).get('time'), (ev or {}).get('filename')
+        lab = str((ev or {}).get('label') or '').strip()[:100] or None
         if not is_valid_time(t or ''):
             return jsonify({'success': False, 'error': f'Invalid time: {t}'}), 400
         if f not in files:
             return jsonify({'success': False, 'error': f'Audio file not found: {f}'}), 400
-        clean.append((t, f))
+        clean.append((t, f, lab))
 
     new_name = str(data.get('new_list') or '').strip()[:100]
     if new_name:
@@ -1469,9 +1524,9 @@ def builder_apply():
             if s.schedule_type != 'playlist' and s.effective_kind == 'bell' and not s.run_date:
                 db.session.delete(s)
                 removed += 1
-    for t, f in clean:
+    for t, f, lab in clean:
         db.session.add(Schedule(
-            schedule_list_id=target.id, filename=f, time=t, kind='bell',
+            schedule_list_id=target.id, filename=f, time=t, kind='bell', label=lab,
             monday=0 in days, tuesday=1 in days, wednesday=2 in days, thursday=3 in days,
             friday=4 in days, saturday=5 in days, sunday=6 in days))
     # remember the settings, so the list can be rebuilt later (e.g. a new start time)
@@ -1489,11 +1544,58 @@ def builder_apply():
                     'removed': removed, 'backup': backup})
 
 
+# ------------------------------------------------------------ backups
+@app.route('/backups', methods=['GET'])
+@login_required
+def list_backups():
+    folder = APP_ROOT.joinpath('instance', 'backups')
+    items = []
+    if folder.exists():
+        for f in sorted(folder.glob('schedules-*.db'), reverse=True):
+            m = BACKUP_NAME_RE.match(f.name)
+            if not m:
+                continue
+            d, t, reason = m.groups()
+            items.append({'name': f.name, 'reason': reason, 'size': f.stat().st_size,
+                          'time': f"{d[:4]}-{d[4:6]}-{d[6:]} {t[:2]}:{t[2:4]}"})
+    return jsonify({'success': True, 'backups': items})
+
+
+@app.route('/backups/create', methods=['POST'])
+@login_required
+def create_backup():
+    name = backup_database('manual')
+    return jsonify({'success': bool(name), 'name': name})
+
+
+@app.route('/backups/restore', methods=['POST'])
+@login_required
+def restore_backup():
+    """Put a backup back in place of the current database. The current state
+    is backed up first, so a restore can be undone too."""
+    import shutil
+    name = (request.get_json(silent=True) or {}).get('name', '')
+    if not BACKUP_NAME_RE.match(name or ''):
+        return jsonify({'success': False, 'error': 'Invalid backup'}), 400
+    src = APP_ROOT.joinpath('instance', 'backups', name)
+    if not src.is_file():
+        return jsonify({'success': False, 'error': 'Invalid backup'}), 404
+    before = backup_database('restore')
+    db.session.remove()
+    db.engine.dispose()
+    shutil.copy2(src, APP_ROOT.joinpath('instance', 'schedules.db'))
+    db.engine.dispose()
+    upgrade_database()   # an older backup may lack newer columns/tables
+    logger.warning(f"♻️  Database restored from {name} (previous state saved as {before}) "
+                   f"by {session.get('username')}")
+    return jsonify({'success': True, 'previous': before})
+
+
 # ------------------------------------------------------------ school calendar
 @app.route('/calendar')
 @login_required
 def calendar_page():
-    current_lang = session.get('lang', 'en')
+    current_lang = get_lang()
     translations = TRANSLATIONS.get(current_lang, TRANSLATIONS['en'])
     js_translations = json.dumps({
         'calendar': translations.get('calendar', {}),
@@ -1568,6 +1670,7 @@ def calendar_add_year():
 @login_required
 def calendar_delete_year(year_id):
     y = db.session.get(SchoolYear, year_id) or abort(404)
+    backup_database('year-delete')
     # the automatically added public holidays of that year go too
     for e in CalendarEntry.query.filter_by(auto=True).all():
         if y.start_date <= e.start_date <= y.end_date:
@@ -1776,6 +1879,7 @@ def get_playlist_folders():
 @login_required
 def delete_schedule(schedule_id):
     schedule = db.session.get(Schedule, schedule_id) or abort(404)
+    backup_database('delete')
     schedule_info = f"ID:{schedule_id}, File:{schedule.filename if schedule.schedule_type != 'playlist' else schedule.folder_path}"
     
     # With SimpleScheduler, no manual job removal needed
@@ -1818,6 +1922,8 @@ def update_schedule(schedule_id):
         return jsonify({'success': False, 'error': 'Invalid kind'}), 400
     if new_kind and schedule.schedule_type != 'playlist':
         schedule.kind = new_kind
+    if 'label' in data:
+        schedule.label = str(data.get('label') or '').strip()[:100] or None
 
     # Update fields
     schedule.time = new_time
@@ -1919,6 +2025,7 @@ def activate_schedule_list(list_id):
 @login_required
 def delete_schedule_list(list_id):
     schedule_list = db.session.get(ScheduleList, list_id) or abort(404)
+    backup_database('list-delete')
     
     # Don't allow deleting the active list if it's the only one
     if schedule_list.is_active and ScheduleList.query.count() == 1:

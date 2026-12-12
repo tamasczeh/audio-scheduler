@@ -252,7 +252,37 @@ function updateFileSelect() {
 }
 
 // Show custom modal for success/error when adding a schedule instead of alert.
+// Translate a message (also the server's English error texts) by the
+// "messages" table of the current language. Keys may contain {placeholders}.
+function trMsg(text) {
+    if (text == null) return '';
+    text = String(text);
+    let table = window._msgTable;
+    if (!table) {
+        const el = document.getElementById('messages-i18n');
+        try { table = JSON.parse(el ? el.textContent : '{}') || {}; } catch (e) { table = {}; }
+        window._msgTable = table;
+        window._msgPatterns = Object.keys(table).filter(k => k.includes('{')).map(k => {
+            const names = [];
+            const re = new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+                .replace(/\{(\w+)\}/g, (m, n) => { names.push(n); return '(.+?)'; }) + '$');
+            return { re, names, out: table[k] };
+        });
+    }
+    if (table[text]) return table[text];
+    for (const p of window._msgPatterns) {
+        const m = p.re.exec(text);
+        if (!m) continue;
+        let out = p.out;
+        p.names.forEach((n, i) => { out = out.split('{' + n + '}').join(trMsg(m[i + 1])); });
+        return out;
+    }
+    return text;
+}
+
 function showMessageModal(title, message) {
+    title = trMsg(title);
+    message = trMsg(message);
     // The message window exists only on the main page; elsewhere use a plain alert
     if (!document.getElementById('messageModal')) { alert(message); return; }
     document.getElementById('messageModalTitle').textContent = title;
@@ -356,6 +386,7 @@ async function addSchedule() {
             },
             body: JSON.stringify({
                 filename: filename,
+                label: (document.getElementById('labelInput') || {}).value || '',
                 kind: (document.querySelector('input[name="scheduleKind"]:checked') || {}).value || 'bell',
                 schedule: [once ? { date: runDate, time: time } : {
                     days: selectedDays,
@@ -372,7 +403,9 @@ async function addSchedule() {
             // Clear the form
             document.getElementById('fileSelect').value = '';
             document.getElementById('timeInput').value = '';
+            if (document.getElementById('labelInput')) document.getElementById('labelInput').value = '';
             dayCheckboxes.forEach(checkbox => checkbox.checked = false);
+            syncWorkdayBoxes();
         } else {
             showMessageModal('Error', 'Error adding schedule: ' + data.error);
         }
@@ -565,7 +598,8 @@ async function loadSchedules() {
             const displayName = `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span>&nbsp;` +
                 (schedule.schedule_type === 'playlist'
                     ? (schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (Playlist)' : 'Playlist')
-                    : schedule.filename);
+                    : schedule.filename) +
+                (schedule.label ? `<div class="sched-label">${escapeHtml(schedule.label)}</div>` : '');
             
             const muteButtonTitle = schedule.is_muted 
                 ? (appTranslations.current_schedules.unmute || 'Unmute')
@@ -581,7 +615,7 @@ async function loadSchedules() {
             row.innerHTML = `
                 <td>${displayName}</td>
                 <td>${schedule.time}</td>
-                <td>${schedule.one_off ? formatOnceDate(schedule.run_date) : dayNames.join(', ')}</td>
+                <td>${schedule.one_off ? formatOnceDate(schedule.run_date) : formatDays(schedule.days)}</td>
                 <td>${nextRun}</td>
                 <td>
                     <div class="volume-control">
@@ -633,6 +667,8 @@ function openEditModal(id) {
     // Set time
     const timeInput = document.getElementById('editScheduleTime');
     timeInput.value = schedule.time;
+    const labelInput = document.getElementById('editLabel');
+    if (labelInput) labelInput.value = schedule.label || '';
 
     // One-off: a date instead of week days
     document.getElementById('editDateRow').style.display = schedule.one_off ? '' : 'none';
@@ -643,12 +679,13 @@ function openEditModal(id) {
     document.getElementById('editModal').dataset.oneOff = schedule.one_off ? '1' : '';
 
     // Set days
-    const dayCheckboxes = document.querySelectorAll('#editDaysCheckboxes input[type="checkbox"]');
+    const dayCheckboxes = document.querySelectorAll('#editDaysCheckboxes input[type="checkbox"]:not(.workdays-cb)');
     dayCheckboxes.forEach(cb => cb.checked = false);
     schedule.days.forEach(d => {
         const cb = document.querySelector(`#editDaysCheckboxes input[type="checkbox"][value="${d}"]`);
         if (cb) cb.checked = true;
     });
+    syncWorkdayBoxes();
 
     // Type (bell / music): only for single files, playlists are always music
     const kindRow = document.getElementById('editKindRow');
@@ -669,7 +706,7 @@ function hideEditModal() {
 async function confirmEdit() {
     const id = parseInt(document.getElementById('editScheduleId').value, 10);
     const time = document.getElementById('editScheduleTime').value;
-    const dayCheckboxes = document.querySelectorAll('#editDaysCheckboxes input[type="checkbox"]');
+    const dayCheckboxes = document.querySelectorAll('#editDaysCheckboxes input[type="checkbox"]:not(.workdays-cb)');
     const days = [];
     dayCheckboxes.forEach(cb => { if (cb.checked) days.push(parseInt(cb.value)); });
 
@@ -689,6 +726,7 @@ async function confirmEdit() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 time, days, date,
+                label: (document.getElementById('editLabel') || {}).value || '',
                 kind: (document.querySelector('input[name="editKind"]:checked') || {}).value
             })
         });
@@ -884,8 +922,6 @@ function formatDateTime24(iso) {
 function mapLangToLocale(lang) {
     switch (lang) {
         case 'hu': return 'hu-HU';
-        case 'de': return 'de-DE';
-        case 'es': return 'es-ES';
         case 'en':
         default: return 'en-US';
     }
@@ -1037,6 +1073,7 @@ async function addPlaylistSchedule() {
             
             // Clear day selections
             document.querySelectorAll('input[name="playlist_days"]').forEach(cb => cb.checked = false);
+            syncWorkdayBoxes();
             
             // Reload playlist schedules
             loadPlaylistSchedules();
@@ -1067,8 +1104,7 @@ async function loadPlaylistSchedules() {
             
             const folderName = schedule.folder_path ? schedule.folder_path.split('/').pop() : 'Unknown';
             const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-            const daysText = schedule.one_off ? formatOnceDate(schedule.run_date)
-                : schedule.days.map(d => appTranslations.days_list[dayKeys[d]] || dayKeys[d]).join(', ');
+            const daysText = schedule.one_off ? formatOnceDate(schedule.run_date) : formatDays(schedule.days);
             if (schedule.expired) row.classList.add('expired');
             
             // Create combined configuration text
@@ -1649,3 +1685,62 @@ document.addEventListener('DOMContentLoaded', () => {
         update();
     });
 });
+
+
+// ---- Day helpers: compact day text, "Weekdays (Mon–Fri)" checkbox ----
+function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text == null ? '' : String(text);
+    return d.innerHTML;
+}
+
+function daysUi() {
+    return (window.appTranslations && appTranslations.days_ui) || {};
+}
+
+// [0,1,2,3,4] -> "H–P"; all days -> "minden nap"; otherwise short names
+function formatDays(days) {
+    const u = daysUi();
+    const short = u.short || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const set = [...new Set(days || [])].sort();
+    if (set.length === 7) return u.every_day || 'every day';
+    if (set.join() === '0,1,2,3,4') return u.mon_fri || 'Mon–Fri';
+    return set.map(d => short[d]).join(', ');
+}
+
+// Adds a "Weekdays (Mon–Fri)" checkbox in front of every group of day boxes
+function setupWorkdayBoxes() {
+    const groups = document.querySelectorAll('.days-selector, #editDaysCheckboxes');
+    groups.forEach(group => {
+        if (group.querySelector('.workdays-toggle')) return;
+        const boxes = () => [...group.querySelectorAll('input[type="checkbox"]:not(.workdays-cb)')];
+        const label = document.createElement('label');
+        label.className = 'day-checkbox workdays-toggle';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'workdays-cb';
+        label.append(cb, ' ' + (daysUi().workdays || (currentLang === 'hu' ? 'Munkanapok (H–P)' : 'Weekdays (Mon–Fri)')));
+        group.prepend(label);
+        cb.addEventListener('change', () => {
+            boxes().forEach(b => {
+                const d = Number(b.value);
+                b.checked = cb.checked ? d <= 4 : (d <= 4 ? false : b.checked);
+            });
+            boxes().forEach(b => b.dispatchEvent(new Event('input', { bubbles: true })));
+        });
+        group.addEventListener('change', e => { if (e.target !== cb) syncWorkdayBoxes(); });
+    });
+    syncWorkdayBoxes();
+}
+
+// Ticks the Mon–Fri box exactly when Monday..Friday are all ticked
+function syncWorkdayBoxes() {
+    document.querySelectorAll('.workdays-cb').forEach(cb => {
+        const group = cb.closest('.days-selector, #editDaysCheckboxes');
+        const boxes = [...group.querySelectorAll('input[type="checkbox"]:not(.workdays-cb)')];
+        const weekdays = boxes.filter(b => Number(b.value) <= 4);
+        cb.checked = weekdays.length === 5 && weekdays.every(b => b.checked);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', setupWorkdayBoxes);

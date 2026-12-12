@@ -50,6 +50,31 @@
             <div id="settingsSuccess" class="message success" style="display: none;"></div>
         </form>
         
+        <!-- General -->
+        <div class="export-section">
+            <h3 class="export-title"><i class="fas fa-globe"></i> {{ translations.settings.general }}</h3>
+            <div class="form-row default-lang-row">
+                <div class="form-group">
+                    <label for="defaultLang">{{ translations.settings.default_lang }}</label>
+                    <select id="defaultLang" class="entry-select">
+                        <option value="hu" {% if default_lang == 'hu' %}selected{% endif %}>🇭🇺 Magyar</option>
+                        <option value="en" {% if default_lang == 'en' %}selected{% endif %}>🇬🇧 English</option>
+                    </select>
+                </div>
+                <span id="defaultLangSaved" class="saved-note" hidden>✓ {{ translations.settings.saved }}</span>
+            </div>
+            <p class="kind-help">{{ translations.settings.default_lang_help }}</p>
+        </div>
+
+        <!-- Backups -->
+        <div class="export-section backups-section">
+            <h3 class="export-title"><i class="fas fa-history"></i> {{ translations.settings.backups.title }}</h3>
+            <p class="export-description">{{ translations.settings.backups.description }}</p>
+            <button type="button" class="btn cal-small cal-new" id="backupNow">{{ translations.settings.backups.create }}</button>
+            <div id="backupList" class="backup-list"></div>
+        </div>
+        <script type="application/json" id="backups-i18n">{{ translations.settings.backups|tojson|safe }}</script>
+
         <!-- CSV Export Section -->
         <div class="export-section">
             <h3 class="export-title">
@@ -100,30 +125,90 @@
         <div class="network-section">
             <h3 class="network-title">
                 <i class="fas fa-network-wired"></i>
-                Network Access
+                {{ translations.settings.network.title }}
             </h3>
             <p class="network-description">
-                Access this web interface from other devices on your local network using:
+                {{ translations.settings.network.description }}
             </p>
             <div class="network-info">
                 <div class="ip-display">
-                    <strong>Local IP Address:</strong>
-                    <span id="localIpAddress" class="ip-address">Loading...</span>
+                    <strong>{{ translations.settings.network.ip }}</strong>
+                    <span id="localIpAddress" class="ip-address">{{ translations.settings.network.loading }}</span>
                 </div>
                 <div class="url-display">
-                    <strong>Access URL:</strong>
-                    <span id="accessUrl" class="access-url">Loading...</span>
+                    <strong>{{ translations.settings.network.url }}</strong>
+                    <span id="accessUrl" class="access-url">{{ translations.settings.network.loading }}</span>
                 </div>
             </div>
             <div class="network-note">
                 <i class="fas fa-info-circle"></i>
-                Make sure devices are on the same local network and firewall allows port 5000
+                {{ translations.settings.network.note }}
             </div>
         </div>
     </div>
 </div>
 
 <script>
+    // ---- default language and backups ----
+    (function () {
+        const B = JSON.parse(document.getElementById('backups-i18n').textContent);
+        const fmt = s => currentLang === 'hu' ? s.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$1.$2.$3.') : s;
+        async function loadBackups() {
+            const box = document.getElementById('backupList');
+            const r = await fetch('/backups', { headers: { 'Accept': 'application/json' } });
+            const j = await r.json();
+            box.innerHTML = '';
+            if (!j.backups || !j.backups.length) {
+                const p = document.createElement('p');
+                p.className = 'kind-help';
+                p.textContent = B.none;
+                box.appendChild(p);
+                return;
+            }
+            j.backups.forEach(b => {
+                const row = document.createElement('div');
+                row.className = 'backup-row';
+                const txt = document.createElement('span');
+                txt.textContent = `${fmt(b.time)} – ${(B.reasons || {})[b.reason] || b.reason}`;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn cal-small';
+                btn.textContent = B.restore;
+                btn.addEventListener('click', async () => {
+                    if (!confirm(B.confirm.replace('{t}', fmt(b.time)))) return;
+                    const rr = await fetch('/backups/restore', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: b.name })
+                    });
+                    const jj = await rr.json();
+                    if (!jj.success) { alert(trMsg(jj.error || 'Error')); return; }
+                    alert(B.restored);
+                    loadBackups();
+                    if (window.updateStatusBar) window.updateStatusBar();
+                });
+                row.append(txt, btn);
+                box.appendChild(row);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            loadBackups();
+            document.getElementById('backupNow').addEventListener('click', async () => {
+                await fetch('/backups/create', { method: 'POST' });
+                loadBackups();
+            });
+            document.getElementById('defaultLang').addEventListener('change', async e => {
+                const r = await fetch('/settings/default_language', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ lang: e.target.value })
+                });
+                const j = await r.json();
+                const note = document.getElementById('defaultLangSaved');
+                note.hidden = !j.success;
+                setTimeout(() => note.hidden = true, 2500);
+            });
+        });
+    })();
+
     async function handleSettingsUpdate(event) {
         event.preventDefault();
         const newUsername = document.getElementById('newUsername').value;

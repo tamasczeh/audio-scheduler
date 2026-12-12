@@ -1773,3 +1773,12 @@ tr.muted td {
     width: 18rem; border: 1px solid #ccc; border-radius: 6px; background: #fff;
 }
 #bReplaceRow[hidden] { display: none !important; }
+
+/* Settings: default language, backups */
+.default-lang-row { align-items: flex-end; margin-bottom: 0.25rem; }
+.saved-note { color: #2e7d32; font-weight: 600; padding-bottom: 0.9rem; }
+.backup-list { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.75rem; max-height: 22rem; overflow-y: auto; }
+.backup-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: #f5f7fa; padding: 0.35rem 0.75rem; border-radius: 6px; }
+.workdays-toggle { font-weight: 700; margin-right: 0.8rem; padding-right: 0.8rem; border-right: 1px solid #ccc; }
+.sched-label { font-size: 0.8rem; color: #607d8b; font-weight: 600; margin-top: 0.15rem; }
+.label-group input { min-width: 16rem; padding: 0.35rem 0.6rem; }

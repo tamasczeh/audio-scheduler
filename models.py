@@ -52,6 +52,9 @@ class Schedule(db.Model):
     # active list is. Empty for the usual weekly schedules.
     run_date = db.Column(db.String(10), nullable=True)
 
+    # Optional short name shown in the list, e.g. "1. óra – becsengő"
+    label = db.Column(db.String(100), nullable=True)
+
     @property
     def is_one_off(self):
         return bool(self.run_date)
@@ -99,6 +102,7 @@ class Schedule(db.Model):
             'shuffle_mode': self.shuffle_mode,
             'next_run': self.next_run_time(),
             'run_date': self.run_date,
+            'label': self.label or '',
             'one_off': self.is_one_off,
             'expired': self.is_expired,
         }

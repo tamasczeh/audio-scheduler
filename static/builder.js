@@ -33,10 +33,10 @@
         const last = Math.max(s.first, s.last);
         for (let n = s.first; n <= last; n++) {
             const L = { n, start: t, end: t + s.len, bells: [] };
-            if (s.warn_on && s.warn_file) L.bells.push({ min: t - s.warn_min, file: s.warn_file, what: 'ev_warn' });
-            if (s.bell_in) L.bells.push({ min: t, file: s.bell_in, what: 'ev_in' });
-            if (s.pre_on && s.pre_file) L.bells.push({ min: t + s.len - s.pre_min, file: s.pre_file, what: 'ev_pre' });
-            if (s.bell_out) L.bells.push({ min: t + s.len, file: s.bell_out, what: 'ev_out' });
+            if (s.warn_on && s.warn_file) L.bells.push({ min: t - s.warn_min, file: s.warn_file, what: 'ev_warn' , lesson: n });
+            if (s.bell_in) L.bells.push({ min: t, file: s.bell_in, what: 'ev_in' , lesson: n });
+            if (s.pre_on && s.pre_file) L.bells.push({ min: t + s.len - s.pre_min, file: s.pre_file, what: 'ev_pre' , lesson: n });
+            if (s.bell_out) L.bells.push({ min: t + s.len, file: s.bell_out, what: 'ev_out' , lesson: n });
             lessons.push(L);
             const b = breaks[n] != null ? breaks[n] : s.brk;
             L.breakAfter = n < last ? b : null;
@@ -132,7 +132,7 @@
         setFile('bWarnFile', s.warn_file); setFile('bPreFile', s.pre_file);
         $('bWarnOn').checked = !!s.warn_on; $('bWarnMin').value = s.warn_min;
         $('bPreOn').checked = !!s.pre_on; $('bPreMin').value = s.pre_min;
-        if (Array.isArray(s.days)) document.querySelectorAll('#bDays input').forEach(cb => cb.checked = s.days.includes(Number(cb.value)));
+        if (Array.isArray(s.days)) document.querySelectorAll('#bDays input:not(.workdays-cb)').forEach(cb => cb.checked = s.days.includes(Number(cb.value)));
         return true;
     }
 
@@ -147,7 +147,7 @@
         const t = T();
         const s = settings();
         if (!s.bell_in || !s.bell_out) { showMessageModal('', t.need_files); return; }
-        const days = [...document.querySelectorAll('#bDays input:checked')].map(cb => Number(cb.value));
+        const days = [...document.querySelectorAll('#bDays input:not(.workdays-cb):checked')].map(cb => Number(cb.value));
         const isNew = $('bTarget').value === 'new';
         const newName = $('bNewName').value.trim();
         if (isNew && !newName) { showMessageModal('', t.need_name); return; }
@@ -159,7 +159,8 @@
             const r = await fetch('/builder/apply', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    events: events.map(e => ({ time: toTime(e.min), filename: e.file })),
+                    events: events.map(e => ({ time: toTime(e.min), filename: e.file,
+                                               label: `${fill(t.lesson_n || '{n}.', { n: e.lesson })} – ${t[e.what] || ''}` })),
                     days, replace, settings: s,
                     list_id: isNew ? null : parseInt($('bTarget').value, 10),
                     new_list: isNew ? newName : null

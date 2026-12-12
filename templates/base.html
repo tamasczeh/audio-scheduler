@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="/static/auth.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
 </head>
 <body>
     <header class="header">
@@ -27,17 +27,11 @@
                         <span>{{ current_lang.upper() }}</span>
                     </button>
                     <div id="languageMenu" class="language-menu">
-                        <a href="#" onclick="return changeLanguage('en')" {% if current_lang == 'en' %}class="active"{% endif %}>
-                            🇬🇧 English
-                        </a>
                         <a href="#" onclick="return changeLanguage('hu')" {% if current_lang == 'hu' %}class="active"{% endif %}>
                             🇭🇺 Magyar
                         </a>
-                        <a href="#" onclick="return changeLanguage('de')" {% if current_lang == 'de' %}class="active"{% endif %}>
-                            🇩🇪 Deutsch
-                        </a>
-                        <a href="#" onclick="return changeLanguage('es')" {% if current_lang == 'es' %}class="active"{% endif %}>
-                            🇪🇸 Español
+                        <a href="#" onclick="return changeLanguage('en')" {% if current_lang == 'en' %}class="active"{% endif %}>
+                            🇬🇧 English
                         </a>
                     </div>
                 </div>
@@ -114,6 +108,9 @@
         {{ uploaded_files|tojson|safe }}
     </script>
     {% endif %}
+    <script type="application/json" id="messages-i18n">
+        {{ (translations.messages if translations and translations.messages else {})|tojson|safe }}
+    </script>
     <script>
         var translationsElement = document.getElementById('translations-data');
         var appTranslations = translationsElement ? JSON.parse(translationsElement.textContent) : {};
