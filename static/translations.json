@@ -186,7 +186,7 @@
             "output": "Output",
             "next": "Next:",
             "next_none": "No bell scheduled",
-            "active_list": "Active schedule:",
+            "active_list": "Schedule:",
             "unreachable": "Status unavailable – is the server running?",
             "weekdays": [
                 "Monday",
@@ -196,7 +196,8 @@
                 "Friday",
                 "Saturday",
                 "Sunday"
-            ]
+            ],
+            "will_not_ring": "will not ring"
         },
         "kind": {
             "label": "Type",
@@ -216,6 +217,28 @@
             "min": "min",
             "sec": "s",
             "confirm_stop": "Stop the current playback?"
+        },
+        "switches": {
+            "pause_bells": "Pause bells",
+            "mute_all": "Mute everything",
+            "pause_bells_on": "Bells paused",
+            "mute_all_on": "Everything muted",
+            "until": "until",
+            "forever": "until switched off",
+            "turn_off": "Switch off",
+            "how_long": "How long should it stay on?",
+            "opt_forever": "Until I switch it off",
+            "opt_until_time": "Today until:",
+            "opt_days": "For this many days (today included):",
+            "days_unit": "days",
+            "ok": "Switch on",
+            "cancel": "Cancel",
+            "pause_bells_help": "Bells do not ring, music still plays. For school events.",
+            "mute_all_help": "Nothing plays; current playback stops too.",
+            "will_not_ring": "will not ring",
+            "need_time": "Choose a time.",
+            "until_fmt": "until {t}",
+            "off_hint": "Click to switch off"
         }
     },
     "hu": {
@@ -405,7 +428,7 @@
             "output": "Kimenet",
             "next": "Következő:",
             "next_none": "Nincs beütemezett csengetés",
-            "active_list": "Aktív rend:",
+            "active_list": "Rend:",
             "unreachable": "Az állapot nem érhető el – fut a szerver?",
             "weekdays": [
                 "hétfő",
@@ -415,7 +438,8 @@
                 "péntek",
                 "szombat",
                 "vasárnap"
-            ]
+            ],
+            "will_not_ring": "nem szól"
         },
         "kind": {
             "label": "Típus",
@@ -435,6 +459,28 @@
             "min": "perc",
             "sec": "mp",
             "confirm_stop": "Leállítod a mostani lejátszást?"
+        },
+        "switches": {
+            "pause_bells": "Csengők szüneteltetése",
+            "mute_all": "Minden némítása",
+            "pause_bells_on": "Csengők szünetelnek",
+            "mute_all_on": "Minden némítva",
+            "until": "eddig:",
+            "forever": "amíg ki nem kapcsolják",
+            "turn_off": "Kikapcsolás",
+            "how_long": "Meddig legyen bekapcsolva?",
+            "opt_forever": "Amíg ki nem kapcsolom",
+            "opt_until_time": "Ma eddig az időpontig:",
+            "opt_days": "Ennyi napig (a mai napot is beleszámítva):",
+            "days_unit": "nap",
+            "ok": "Bekapcsolás",
+            "cancel": "Mégse",
+            "pause_bells_help": "A be-, kicsengetés és a jelző nem szól, a zenék igen. Rendezvényekhez.",
+            "mute_all_help": "Semmi nem szól, a mostani lejátszás is leáll.",
+            "will_not_ring": "nem fog szólni",
+            "need_time": "Válassz időpontot.",
+            "until_fmt": "{t}-ig",
+            "off_hint": "Kattints a kikapcsoláshoz"
         }
     },
     "de": {

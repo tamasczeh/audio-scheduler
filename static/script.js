@@ -253,6 +253,8 @@ function updateFileSelect() {
 
 // Show custom modal for success/error when adding a schedule instead of alert.
 function showMessageModal(title, message) {
+    // The message window exists only on the main page; elsewhere use a plain alert
+    if (!document.getElementById('messageModal')) { alert(message); return; }
     document.getElementById('messageModalTitle').textContent = title;
     document.getElementById('messageModalText').textContent = message;
     document.getElementById('messageModal').style.display = 'flex';
@@ -575,13 +577,13 @@ async function loadSchedules() {
                 <td>${nextRun}</td>
                 <td>
                     <div class="volume-control">
-                        <button type="button" class="vol-step" aria-label="-1%"
+                        <button type="button" class="btn vol-step" aria-label="-1%"
                                 onclick="stepVolume(${schedule.id}, -1)">−</button>
                         <input type="range" min="0" max="100" step="1" value="${volumePercent}"
                                class="volume-slider" id="volume-${schedule.id}"
                                oninput="setVolumeUI(${schedule.id}, this.value)"
                                onchange="queueVolumeSave(${schedule.id})">
-                        <button type="button" class="vol-step" aria-label="+1%"
+                        <button type="button" class="btn vol-step" aria-label="+1%"
                                 onclick="stepVolume(${schedule.id}, 1)">+</button>
                         <input type="number" min="0" max="100" step="1" value="${volumePercent}"
                                class="volume-number" id="volume-num-${schedule.id}"
@@ -1099,7 +1101,7 @@ async function loadPlaylistSchedules() {
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'password-toggle';
+        btn.className = 'btn password-toggle';
         btn.innerHTML = EYE;
         btn.title = labels[0];
         btn.setAttribute('aria-label', labels[0]);
@@ -1146,18 +1148,16 @@ async function loadPlaylistSchedules() {
             audioText.textContent = texts[state] || state;
             const device = data.audio && data.audio.device;
             audioText.title = device ? (s.output || 'Output') + ': ' + device : '';
-            if (state === 'ok' && device) {
-                audioText.textContent += ' (' + device + ')';
-            }
 
             if (data.next) {
                 const day = data.next.today ? '' : ((s.weekdays || [])[data.next.weekday] || data.next.date) + ' ';
-                nextEl.textContent = (s.next || 'Next:') + ' ' + day + data.next.time + ' – ' + data.next.label;
+                nextEl.textContent = (s.next || 'Next:') + ' ' + day + data.next.time + ' ' + data.next.label;
             } else {
                 nextEl.textContent = s.next_none || '';
             }
             listEl.textContent = data.active_list ? (s.active_list || '') + ' ' + data.active_list : '';
             if (window.renderNowPlaying) window.renderNowPlaying(data.now_playing);
+            if (window.renderSwitches) window.renderSwitches(data.switches, data.next, nextEl);
         } catch (e) {
             bar.classList.remove('status-loading', 'status-ok', 'status-unknown');
             bar.classList.add('status-bad');
@@ -1169,10 +1169,18 @@ async function loadPlaylistSchedules() {
 
     document.addEventListener('DOMContentLoaded', () => {
         if (!document.getElementById('statusBar')) return;
-        // Every 30 s; every 2 s while something is playing (for the "Now playing" panel)
+        // Every 2 s while something is playing (for the "Now playing" panel);
+        // otherwise every 15 s and right after each new minute starts, since
+        // schedules always start at the beginning of a minute.
         const tick = async () => {
             await updateStatusBar();
-            setTimeout(tick, window.nowPlayingActive ? 2000 : 30000);
+            let wait = 2000;
+            if (!window.nowPlayingActive) {
+                const now = new Date();
+                const toNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 1500;
+                wait = Math.min(15000, toNextMinute);
+            }
+            setTimeout(tick, wait);
         };
         tick();
     });
@@ -1261,8 +1269,8 @@ async function loadPlaylistSchedules() {
 
     function fmtRemaining(sec, t) {
         if (sec == null) return '';
-        const m = Math.floor(sec / 60), s = sec % 60;
-        return `${t.remaining || 'remaining'} ${m > 0 ? m + ' ' + (t.min || 'min') + ' ' : ''}${s} ${t.sec || 's'}`;
+        const m = Math.floor(sec / 60), s = String(sec % 60).padStart(2, '0');
+        return `${t.remaining || 'remaining'} ${m}:${s}`;
     }
 
     async function control(target, action, body) {
@@ -1299,14 +1307,14 @@ async function loadPlaylistSchedules() {
             <span class="np-icon">${target === 'bell' ? '🔔' : '🎵'}</span>
             <span class="np-text"><strong class="np-label"></strong> <span class="np-info"></span></span>
             <span class="volume-control">
-                <button type="button" class="vol-step np-minus" aria-label="-1%">−</button>
+                <button type="button" class="btn vol-step np-minus" aria-label="-1%">−</button>
                 <input type="range" min="0" max="100" step="1" class="volume-slider">
-                <button type="button" class="vol-step np-plus" aria-label="+1%">+</button>
+                <button type="button" class="btn vol-step np-plus" aria-label="+1%">+</button>
                 <input type="number" min="0" max="100" step="1" class="volume-number">
                 <span class="volume-unit">%</span>
             </span>
-            <button type="button" class="np-btn np-mute"></button>
-            <button type="button" class="np-btn np-stop">⏹ ${t.stop || 'Stop'}</button>`;
+            <button type="button" class="btn np-btn np-mute"></button>
+            <button type="button" class="btn np-btn np-stop" title="${t.stop || 'Stop'}">⏹</button>`;
         const slider = row.querySelector('.volume-slider');
         const num = row.querySelector('.volume-number');
         slider.addEventListener('input', () => setVol(target, slider.value, true));
@@ -1331,12 +1339,6 @@ async function loadPlaylistSchedules() {
         const active = !!(np.music || np.bell);
         window.nowPlayingActive = active;
         panel.hidden = !active;
-        if (active && !panel.querySelector('.np-title')) {
-            const title = document.createElement('div');
-            title.className = 'np-title';
-            title.textContent = (t.title || 'Now playing') + ':';
-            panel.prepend(title);
-        }
         for (const target of ['bell', 'music']) {
             const item = np[target];
             let row = document.getElementById(`np-${target}`);
@@ -1347,20 +1349,133 @@ async function loadPlaylistSchedules() {
                 if (target === 'bell') panel.insertBefore(row, panel.querySelector('.np-row'));
                 else panel.appendChild(row);
             }
-            row.querySelector('.np-label').textContent =
-                (target === 'bell' ? (t.bell || 'Bell') : (t.music || 'Music')) + ': ' + item.label;
+            row.querySelector('.np-label').textContent = item.label;
+            row.querySelector('.np-label').title = item.track || '';
             const info = [];
-            if (item.track && item.track !== item.label) info.push(item.track);
             if (item.paused_for_bell) info.push('⏸ ' + (t.paused || 'paused'));
-            if (item.remaining_seconds != null) info.push(fmtRemaining(item.remaining_seconds, t));
-            row.querySelector('.np-info').textContent = info.length ? '(' + info.join(', ') + ')' : '';
+            else if (item.remaining_seconds != null) info.push(fmtRemaining(item.remaining_seconds, t));
+            row.querySelector('.np-info').textContent = info.join(' ');
             row.dataset.muted = item.muted ? 'true' : 'false';
             row.classList.toggle('np-muted', !!item.muted);
-            row.querySelector('.np-mute').textContent = item.muted ? '🔊 ' + (t.unmute || 'Unmute') : '🔇 ' + (t.mute || 'Mute');
+            const muteBtn = row.querySelector('.np-mute');
+            muteBtn.textContent = item.muted ? '🔇' : '🔊';
+            muteBtn.title = item.muted ? (t.unmute || 'Unmute') : (t.mute || 'Mute');
             // don't fight the user while they are moving the slider
             const busy = Date.now() - lastUserChange[target] < 1500 || row.contains(document.activeElement);
             if (!busy) setVol(target, Math.round(item.volume * 100), false);
         }
     }
     window.renderNowPlaying = render;
+})();
+
+// Global switches: "Pause bells" (music still plays) and "Mute everything".
+(function () {
+    const i18n = () => {
+        const el = document.getElementById('switches-i18n');
+        try { return el ? JSON.parse(el.textContent) : {}; } catch (e) { return {}; }
+    };
+    let pendingSwitch = null;
+
+    function untilText(until, t) {
+        if (!until || until === 'forever') return '';
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(until);
+        if (!m) return '';
+        let d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+        if (m[4] === '00' && m[5] === '00') d = new Date(d.getTime() - 60000);  // midnight -> 23:59 the day before
+        const pad = n => String(n).padStart(2, '0');
+        const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const now = new Date();
+        const sameDay = d.toDateString() === now.toDateString();
+        const text = sameDay ? time
+            : (currentLang === 'hu' ? `${pad(d.getMonth() + 1)}.${pad(d.getDate())}. ${time}`
+                                    : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`);
+        return (t.until_fmt || 'until {t}').replace('{t}', text);
+    }
+
+    async function send(name, body) {
+        try {
+            const r = await fetch(`/switches/${name}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+            });
+            const data = await r.json();
+            if (!data.success && data.error) showMessageModal('Error', data.error);
+        } catch (e) { console.error(e); }
+        if (window.updateStatusBar) window.updateStatusBar();
+    }
+
+    function openModal(name) {
+        const t = i18n();
+        pendingSwitch = name;
+        document.getElementById('switchModalTitle').textContent = t[name] || name;
+        document.getElementById('switchModalHelp').textContent = t[name + '_help'] || '';
+        document.querySelector('input[name="switchMode"][value="forever"]').checked = true;
+        document.getElementById('switchModal').style.display = 'flex';
+    }
+    function closeModal() {
+        document.getElementById('switchModal').style.display = 'none';
+        pendingSwitch = null;
+    }
+
+    function render(switches, next, nextEl) {
+        const t = i18n();
+        if (!switches) return;
+        let any = false;
+        for (const name of ['pause_bells', 'mute_all']) {
+            const st = switches[name] || {};
+            const btn = document.querySelector(`.sw-btn[data-switch="${name}"]`);
+            if (!btn) continue;
+            const icon = name === 'mute_all' ? '🔇' : '⏸';
+            btn.classList.toggle('sw-on', !!st.active);
+            if (st.active) {
+                any = true;
+                const until = untilText(st.until, t);
+                btn.textContent = `${icon} ${t[name + '_on'] || name}${until ? ' ' + until : ''} ✕`;
+                btn.title = t.off_hint || '';
+            } else {
+                btn.textContent = `${icon} ${t[name] || name}`;
+                btn.title = t[name + '_help'] || '';
+            }
+        }
+        const bar = document.getElementById('statusBar');
+        if (bar) bar.classList.toggle('status-switch-on', any);
+        // Say in the status bar if the next bell will not ring
+        if (nextEl && next) {
+            const nextAt = `${next.date}T${next.time}`;
+            const covers = st => st && st.active && (st.until === 'forever' || st.until > nextAt);
+            const silenced = covers(switches.mute_all) || (next.kind === 'bell' && covers(switches.pause_bells));
+            if (silenced) nextEl.textContent += ` (${t.will_not_ring || 'will not ring'})`;
+        }
+    }
+    window.renderSwitches = render;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.sw-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const name = btn.dataset.switch;
+                if (btn.classList.contains('sw-on')) send(name, { mode: 'off' });
+                else openModal(name);
+            });
+        });
+        const ok = document.getElementById('switchOk');
+        if (!ok) return;
+        document.getElementById('switchCancel').addEventListener('click', closeModal);
+        ok.addEventListener('click', () => {
+            const t = i18n();
+            const mode = (document.querySelector('input[name="switchMode"]:checked') || {}).value || 'forever';
+            const body = { mode };
+            if (mode === 'until_time') {
+                body.time = document.getElementById('switchUntilTime').value;
+                if (!body.time) { showMessageModal('', t.need_time || 'Choose a time.'); return; }
+            }
+            if (mode === 'days') body.days = parseInt(document.getElementById('switchDays').value, 10);
+            const name = pendingSwitch;
+            closeModal();
+            if (name) send(name, body);
+        });
+        // choosing a time or a number of days selects that option
+        document.getElementById('switchUntilTime').addEventListener('change', () =>
+            document.querySelector('input[name="switchMode"][value="until_time"]').checked = true);
+        document.getElementById('switchDays').addEventListener('input', () =>
+            document.querySelector('input[name="switchMode"][value="days"]').checked = true);
+    });
 })();

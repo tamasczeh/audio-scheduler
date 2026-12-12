@@ -204,6 +204,14 @@ class SimpleScheduler:
                     
                     # Mark as executed for this minute IMMEDIATELY (before starting thread)
                     self.executed_this_minute.add(schedule.id)
+
+                    # Global switches: "mute everything" / "pause bells"
+                    if switch_state('mute_all')['active']:
+                        logger.info(f"⏭  Skipped schedule {schedule.id} at {current_time}: everything is muted (switch)")
+                        continue
+                    if schedule.effective_kind == 'bell' and switch_state('pause_bells')['active']:
+                        logger.info(f"⏭  Skipped bell {schedule.id} at {current_time}: bells are paused (switch)")
+                        continue
                     logger.info(f"🔒 Marked schedule {schedule.id} as executed for minute {current_time}")
                     
                     # Execute schedule in separate thread
@@ -393,6 +401,43 @@ def upgrade_database():
 
 # Must run before the scheduler starts reading schedules
 upgrade_database()
+
+# ---------------------------------------------------------------------------
+# Global switches
+#   pause_bells: bells do not ring, music still plays (e.g. school events)
+#   mute_all:    nothing plays at all
+# Stored as AppSetting '<name>_until': '' = off, 'forever' = on until switched
+# off, or an ISO date-time when it switches itself off.
+# ---------------------------------------------------------------------------
+SWITCH_NAMES = ('pause_bells', 'mute_all')
+
+def switch_state(name):
+    """{'active': bool, 'until': None | 'forever' | 'YYYY-MM-DDTHH:MM'}; expires automatically."""
+    from models import AppSetting
+    row = db.session.get(AppSetting, f'{name}_until')
+    value = row.value if row else ''
+    if not value:
+        return {'active': False, 'until': None}
+    if value != 'forever':
+        try:
+            until = datetime.fromisoformat(value)
+        except ValueError:
+            until = None
+        if until is None or datetime.now() >= until:
+            row.value = ''
+            db.session.commit()
+            logger.info(f"Switch '{name}' switched itself off (expired: {value})")
+            return {'active': False, 'until': None}
+    return {'active': True, 'until': value}
+
+def set_switch(name, value):
+    from models import AppSetting
+    row = db.session.get(AppSetting, f'{name}_until')
+    if row is None:
+        row = AppSetting(key=f'{name}_until')
+        db.session.add(row)
+    row.value = value or ''
+    db.session.commit()
 
 # Initialize scheduler only once (not in reloader process)
 # Flask debug mode spawns two processes: main (worker) and reloader
@@ -1199,6 +1244,7 @@ def get_status():
                 'weekday': run_at.weekday(),
                 'label': label,
                 'type': s.schedule_type or 'single_file',
+                'kind': s.effective_kind,
             }
     return jsonify({
         'audio': get_audio_output_status(),
@@ -1206,7 +1252,58 @@ def get_status():
         'active_list': active_list.name if active_list else None,
         'server_time': datetime.now().strftime('%H:%M'),
         'now_playing': audio_engine.now_playing(),
+        'switches': {name: switch_state(name) for name in SWITCH_NAMES},
     })
+
+@app.route('/switches/<name>', methods=['POST'])
+@login_required
+def change_switch(name):
+    """Turn a global switch on or off.
+
+    JSON: {"mode": "off"} | {"mode": "forever"} |
+          {"mode": "until_time", "time": "HH:MM"} (today, or tomorrow if already past) |
+          {"mode": "days", "days": N} (until midnight after N days)
+    """
+    from datetime import timedelta
+    if name not in SWITCH_NAMES:
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    mode = data.get('mode')
+    now = datetime.now()
+    if mode == 'off':
+        value = ''
+    elif mode == 'forever':
+        value = 'forever'
+    elif mode == 'until_time':
+        t = data.get('time')
+        if not is_valid_time(t):
+            return jsonify({'success': False, 'error': 'Invalid time, use HH:MM'}), 400
+        h, m = map(int, t.split(':'))
+        until = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        if until <= now:
+            until += timedelta(days=1)
+        value = until.strftime('%Y-%m-%dT%H:%M')
+    elif mode == 'days':
+        try:
+            days = int(data.get('days'))
+        except (TypeError, ValueError):
+            days = 0
+        if not 1 <= days <= 365:
+            return jsonify({'success': False, 'error': 'Days must be 1-365'}), 400
+        until = (now + timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
+        value = until.strftime('%Y-%m-%dT%H:%M')
+    else:
+        return jsonify({'success': False, 'error': 'Invalid mode'}), 400
+
+    set_switch(name, value)
+    logger.info(f"Switch '{name}' set to: {value or 'off'} (by {session.get('username')})")
+    # Muting everything also silences what is playing right now
+    if name == 'mute_all' and value:
+        audio_engine.stop('bell')
+        audio_engine.stop('music')
+    if name == 'pause_bells' and value:
+        audio_engine.stop('bell')
+    return jsonify({'success': True, 'switches': {n: switch_state(n) for n in SWITCH_NAMES}})
 
 @app.route('/now_playing/<target>/<action>', methods=['POST'])
 @login_required

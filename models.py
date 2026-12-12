@@ -104,3 +104,9 @@ class Schedule(db.Model):
                 return (today + timedelta(days=i)).isoformat()
         
         return None
+class AppSetting(db.Model):
+    """Simple key/value settings that must survive restarts (e.g. the
+    "pause bells" and "mute everything" switches)."""
+    __tablename__ = 'app_setting'
+    key = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.String(500), nullable=True)

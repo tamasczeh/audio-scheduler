@@ -1564,3 +1564,69 @@ tr.muted td {
 .now-playing .np-btn:hover { background: #f1f8ff; }
 .now-playing .np-stop { border-color: #c62828; color: #c62828; }
 .now-playing .np-muted .np-text { text-decoration: line-through; color: #777; }
+
+/* Global switches */
+.status-switches {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5rem;
+}
+.sw-btn {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid #90a4ae;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-size: 0.95rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.sw-btn:hover { background: #f5f5f5; }
+.sw-btn.sw-on { background: #6a1b9a; border-color: #6a1b9a; color: #fff; }
+.status-bar.status-bad .sw-btn:not(.sw-on) { color: #333; }
+.switch-modal .switch-help { color: #555; }
+.switch-modal .switch-opt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+    font-weight: normal;
+}
+.switch-modal .switch-opt input[type="radio"] { width: auto; margin: 0; }
+.switch-modal .switch-days { width: 5rem; }
+
+/* Compact top area (one line each) */
+.status-bar {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    font-size: 1rem;
+    gap: 0.4rem 1.5rem;
+}
+.status-bar .sw-btn {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    gap: 0.3rem;
+}
+.status-bar .sw-btn.sw-on {
+    background: #6a1b9a;
+    border-color: #6a1b9a;
+    color: #fff;
+    font-weight: 700;
+}
+/* a switch is on: purple stripe on the left of the status bar */
+.status-bar.status-switch-on { box-shadow: inset 6px 0 0 #6a1b9a; }
+.now-playing {
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+}
+.now-playing .np-text { min-width: 12rem; }
+.now-playing .np-btn {
+    padding: 0.25rem 0.55rem;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+.volume-control .vol-step {
+    color: #333;
+}
