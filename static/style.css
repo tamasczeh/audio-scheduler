@@ -1791,7 +1791,7 @@ tr.muted td {
 .missing-warning { color: #fff; background: #c62828; padding: 0.15rem 0.6rem; border-radius: 4px; font-weight: 700; text-decoration: none; }
 .full-backup-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 0.6rem 0; }
 .full-backup-actions .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
-@keyframes missingFlash { 0%, 60% { background: #ffcdd2; } 100% { background: #fff5f5; } }
+@keyframes missingFlash { 0%, 60% { background: #ffcdd2; } 100% { background: transparent; } }
 .schedules-table tr.missing.flash td { animation: missingFlash 2.5s ease-out; }
 .operator-page .schedule-section { margin-bottom: 1.5rem; }
 .operator-play { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
@@ -1852,3 +1852,10 @@ html { scrollbar-gutter: stable; }
 .sched-name { white-space: nowrap; }
 .sched-name { white-space: normal; }
 .sched-prefix { white-space: nowrap; }
+/* Calm list: all rows white; lessons only by the "Óra" column and a thin line */
+.schedules-table tbody { background: #fff; }
+.schedules-table tr.lesson-even td, .schedules-table tr.lesson-odd td { background: transparent; }
+.schedules-table tr.missing td { background: transparent; }
+.schedules-table tr.lesson-start td { border-top: 2px solid #cfd8dc; }
+.schedules-table th.lesson-col, .schedules-table td.lesson-cell { width: 3.2rem; text-align: center; padding-left: 0.4rem; padding-right: 0.4rem; }
+.schedules-table td.lesson-cell { font-weight: 700; font-size: 1.1rem; color: #2e7d32; }

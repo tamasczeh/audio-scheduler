@@ -600,9 +600,7 @@ async function loadSchedules() {
             const lessonNo = schedule.one_off ? undefined : lessons.get(schedule.id);
             const lessonTitle = lessonNo !== undefined
                 ? ((appTranslations.current_schedules.lesson || '{n}. lesson').replace('{n}', lessonNo)) : '';
-            const displayName = '<span class="sched-name"><span class="sched-prefix">' + (lessonNo !== undefined
-                    ? `<span class="lesson-badge" title="${escapeHtml(lessonTitle)}">${lessonNo}.</span>`
-                    : (schedule.one_off ? '' : '<span class="lesson-badge none"></span>')) +
+            const displayName = '<span class="sched-name"><span class="sched-prefix">' +
                 `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span></span>&nbsp;` +
                 (schedule.schedule_type === 'playlist'
                     ? escapeHtml(schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (' + (appTranslations.current_schedules.playlist_word || 'Playlist') + ')' : 'Playlist')
@@ -623,12 +621,15 @@ async function loadSchedules() {
             
             const row = document.createElement('tr');
             row.className = rowClass;
-            if (lessonNo !== undefined) {
-                row.classList.add(lessonNo % 2 ? 'lesson-odd' : 'lesson-even');
-                if (prevLesson !== null && prevLesson !== lessonNo) row.classList.add('lesson-start');
+            // the lesson number is written once, at the first row of the lesson
+            let lessonCell = '';
+            if (lessonNo !== undefined && lessonNo !== prevLesson) {
+                lessonCell = `<span title="${escapeHtml(lessonTitle)}">${lessonNo}.</span>`;
+                if (prevLesson !== null) row.classList.add('lesson-start');
                 prevLesson = lessonNo;
             }
             row.innerHTML = `
+                <td class="lesson-cell">${lessonCell}</td>
                 <td>${displayName}</td>
                 <td>${schedule.time}</td>
                 <td>${schedule.one_off ? formatOnceDate(schedule.run_date) : formatDays(schedule.days)}</td>
@@ -664,9 +665,9 @@ async function loadSchedules() {
             (schedule.one_off ? (schedule.expired ? expiredRows : onceRows) : weeklyRows).push(row);
         });
         const o = appTranslations.once || {};
-        appendGroup(schedulesList, '', weeklyRows, 6);
-        appendGroup(schedulesList, '📅 ' + (o.group_once || 'One-off plays'), onceRows, 6);
-        appendGroup(schedulesList, o.group_expired || 'Past one-off plays', expiredRows, 6, 'expired');
+        appendGroup(schedulesList, '', weeklyRows, 7);
+        appendGroup(schedulesList, '📅 ' + (o.group_once || 'One-off plays'), onceRows, 7);
+        appendGroup(schedulesList, o.group_expired || 'Past one-off plays', expiredRows, 7, 'expired');
     } catch (error) {
         console.error('Error loading schedules:', error);
     }
