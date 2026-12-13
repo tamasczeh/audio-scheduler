@@ -55,6 +55,15 @@
             <select id="bPreFile" class="entry-select b-file"></select>
             <span class="b-min"><input type="number" id="bPreMin" class="b-num" min="1" max="30" value="1"> {{ b.pre_before }}</span>
         </div>
+        <div class="b-option">
+            <label class="checkbox-label"><input type="checkbox" id="bMusicOn"> {{ b.music }}</label>
+            <select id="bMusicFolder" class="entry-select">
+                <option value="">{{ b.choose_folder }}</option>
+                {% for f in folders %}<option value="{{ f }}">{{ f.split('/')[-1] }}</option>{% endfor %}
+            </select>
+            <span class="b-min"><input type="number" id="bMusicMin" class="b-num" min="0" max="30" value="1"> {{ b.music_after }}</span>
+        </div>
+        <p class="kind-help b-music-help">{{ b.music_help }}</p>
     </div>
 
     <div class="schedule-section">
@@ -88,7 +97,7 @@
                 <input type="text" id="bNewName" maxlength="100" placeholder="{{ b.new_list_ph }}">
             </div>
         </div>
-        <label class="checkbox-label" id="bReplaceRow"><input type="checkbox" id="bReplace" checked> {{ b.replace }}</label>
+        <label class="checkbox-label" id="bReplaceRow"><input type="checkbox" id="bReplace" checked> <span id="bReplaceText">{{ b.replace }}</span></label>
         <div class="builder-actions">
             <button type="button" class="btn-primary" id="bSave"></button>
             <a href="/" class="btn cal-small">{{ b.to_dashboard }}</a>

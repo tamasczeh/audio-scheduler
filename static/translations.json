@@ -491,7 +491,17 @@
             "ev_warn": "warning",
             "ev_pre": "signal",
             "new_option": "New schedule",
-            "new_name": "Name of the new schedule"
+            "new_name": "Name of the new schedule",
+            "music": "Music in the breaks",
+            "choose_folder": "Choose a folder",
+            "music_after": "minutes after the end-of-lesson bell",
+            "music_help": "The music stops by itself 1 minute before the next bell, so it fits the length of the break. Only breaks of at least 3 minutes get music.",
+            "ev_music": "music",
+            "break_label": "break",
+            "save_music": "Save ({n} bells, {m} music)",
+            "replace_music": "Replace the bells and break music of this schedule",
+            "confirm_replace_music": "The bells and music of “{list}” will be deleted and replaced by {n} new bells and {m} music. Continue?",
+            "saved_music": "Saved: {n} bells and {m} music to “{list}”."
         },
         "messages": {},
         "days_ui": {
@@ -596,7 +606,8 @@
                             "q": "How does the schedule builder work?",
                             "a": [
                                 "Enter the first lesson's start, the number and length of lessons, the breaks and the sounds. The program works out all bells; check the preview before saving.",
-                                "By default it saves into a new list. Replacing in an existing list only replaces bells and keeps music. A backup is made first."
+                                "With \"Music in the breaks\" turned on, every break of at least 3 minutes gets music from the chosen folder. It starts the given minutes after the end-of-lesson bell and stops by itself 1 minute before the next bell. Leave it off if you do not need it; music can be added by hand at any time.",
+                                "By default it saves into a new schedule, so the existing one does not change. If you save into an existing schedule and tick the replace option, the old bells are replaced (and the break music too, when \"Music in the breaks\" is on). A backup is made before saving."
                             ]
                         },
                         {
@@ -1225,7 +1236,17 @@
             "ev_warn": "jelző",
             "ev_pre": "jelzés",
             "new_option": "Új csengetési rend",
-            "new_name": "Az új csengetési rend neve"
+            "new_name": "Az új csengetési rend neve",
+            "music": "Zene a szünetekben",
+            "choose_folder": "Válassz mappát",
+            "music_after": "perccel kicsengetés után indul",
+            "music_help": "A zene a következő csengetés előtt 1 perccel magától leáll, így a szünet hosszához igazodik. Csak a legalább 3 perces szünetekbe kerül zene.",
+            "ev_music": "zene",
+            "break_label": "szünet",
+            "save_music": "Mentés ({n} csengetés, {m} zene)",
+            "replace_music": "A csengetési rend eddigi csengetéseinek és szünetzenéinek cseréje",
+            "confirm_replace_music": "A(z) „{list}” csengetési rend eddigi csengetései és zenéi törlődnek, és az új {n} csengetés és {m} zene kerül a helyükre. Folytatod?",
+            "saved_music": "Elmentve: {n} csengetés és {m} zene a(z) „{list}” csengetési rendbe."
         },
         "messages": {
             "Error": "Hiba",
@@ -1433,7 +1454,8 @@
                             "q": "Hogyan működik a „Csengetési rend készítő”?",
                             "a": [
                                 "Megadod az első óra kezdetét, az órák számát és hosszát, a szüneteket és a hangokat (becsengő, kicsengő, ha kell jelző). A program kiszámolja az összes csengetést; mentés előtt az előnézetben ellenőrizheted.",
-                                "Alapból új csengetési rendbe ment, így a meglévő nem változik. Ha egy meglévő csengetési rendbe mentesz és bejelölöd a cserét, csak a csengők cserélődnek, a zenék megmaradnak. Mentés előtt a program biztonsági mentést készít."
+                                "A „Zene a szünetekben” bekapcsolásával minden legalább 3 perces szünetbe zene kerül a kiválasztott mappából. A zene a kicsengetés után a megadott perccel indul, és a következő csengetés előtt 1 perccel magától leáll. Ha nincs rá szükség, hagyd kikapcsolva; zenét később kézzel is bármikor felvehetsz.",
+                                "Alapból új csengetési rendbe ment, így a meglévő nem változik. Ha egy meglévő csengetési rendbe mentesz és bejelölöd a cserét, a régi csengők cserélődnek (a zenék is, ha a „Zene a szünetekben” be van kapcsolva). Mentés előtt a program biztonsági mentést készít."
                             ]
                         },
                         {

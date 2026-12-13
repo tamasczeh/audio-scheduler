@@ -1819,8 +1819,11 @@ def builder_page():
         'days_list': translations.get('schedule', {}).get('days_list', {}),
         'days_ui': translations.get('days_ui', {}),
     })
+    pl_dir = APP_ROOT.joinpath('playlists')
+    folders = sorted(str(d.relative_to(APP_ROOT)) for d in pl_dir.iterdir() if d.is_dir()) if pl_dir.is_dir() else []
     return render_template('builder.html', translations=translations, current_lang=current_lang,
                            js_translations=js_translations, audio_files=list_uploaded_files(),
+                           folders=folders,
                            lists=[{'id': l.id, 'name': l.name, 'is_active': l.is_active} for l in lists],
                            saved=saved)
 
@@ -1841,15 +1844,29 @@ def builder_apply():
     if not is_valid_days(days):
         return jsonify({'success': False, 'error': 'Invalid days'}), 400
     files = set(list_uploaded_files())
-    clean = []
+    clean, music = [], []
     for ev in events:
-        t, f = (ev or {}).get('time'), (ev or {}).get('filename')
-        lab = str((ev or {}).get('label') or '').strip()[:100] or None
+        ev = ev if isinstance(ev, dict) else {}
+        t, f = ev.get('time'), ev.get('filename')
+        lab = str(ev.get('label') or '').strip()[:100] or None
         if not is_valid_time(t or ''):
             return jsonify({'success': False, 'error': f'Invalid time: {t}'}), 400
+        if ev.get('folder'):
+            # music in a break: a playlist that plays until the next bell
+            folder = str(ev['folder'])
+            full = APP_ROOT.joinpath(folder)
+            if not path_is_inside(full, APP_ROOT.joinpath('playlists')) or not full.is_dir():
+                return jsonify({'success': False, 'error': 'Playlist folder not found'}), 400
+            opts, err = playlist_options({'stop_before': ev.get('stop_before', 1)})
+            if err:
+                return jsonify({'success': False, 'error': err}), 400
+            music.append((t, folder, lab, opts['stop_before']))
+            continue
         if f not in files:
             return jsonify({'success': False, 'error': f'Audio file not found: {f}'}), 400
         clean.append((t, f, lab))
+    if not clean:
+        return jsonify({'success': False, 'error': 'Nothing to save'}), 400
 
     new_name = str(data.get('new_list') or '').strip()[:100]
     if new_name:
@@ -1865,12 +1882,22 @@ def builder_apply():
     removed = 0
     if data.get('replace') and not new_name:
         for s in Schedule.query.filter_by(schedule_list_id=target.id).all():
-            if s.schedule_type != 'playlist' and s.effective_kind == 'bell' and not s.run_date:
+            if s.run_date:
+                continue
+            is_bell = s.schedule_type != 'playlist' and s.effective_kind == 'bell'
+            # break music is replaced too when the builder adds new break music
+            if is_bell or (music and s.schedule_type == 'playlist'):
                 db.session.delete(s)
                 removed += 1
     for t, f, lab in clean:
         db.session.add(Schedule(
             schedule_list_id=target.id, filename=f, time=t, kind='bell', label=lab,
+            monday=0 in days, tuesday=1 in days, wednesday=2 in days, thursday=3 in days,
+            friday=4 in days, saturday=5 in days, sunday=6 in days))
+    for t, folder, lab, stop in music:
+        db.session.add(Schedule(
+            schedule_list_id=target.id, schedule_type='playlist', folder_path=folder, time=t,
+            label=lab, stop_before=stop, playlist_duration=60, track_interval=1, shuffle_mode=True,
             monday=0 in days, tuesday=1 in days, wednesday=2 in days, thursday=3 in days,
             friday=4 in days, saturday=5 in days, sunday=6 in days))
     # remember the settings, so the list can be rebuilt later (e.g. a new start time)
@@ -1882,9 +1909,9 @@ def builder_apply():
         row.value = text if len(text) <= 4000 else None
         db.session.add(row)
     db.session.commit()
-    logger.info(f"🛠  Schedule builder: {len(clean)} bells saved to '{target.name}', "
-                f"{removed} old bells removed (by {session.get('username')})")
-    return jsonify({'success': True, 'list_id': target.id, 'added': len(clean),
+    logger.info(f"🛠  Schedule builder: {len(clean)} bells and {len(music)} break music saved to "
+                f"'{target.name}', {removed} old items removed (by {session.get('username')})")
+    return jsonify({'success': True, 'list_id': target.id, 'added': len(clean), 'music': len(music),
                     'removed': removed, 'backup': backup})
 
 

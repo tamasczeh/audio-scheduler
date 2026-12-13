@@ -22,7 +22,8 @@
             len: num('bLen', 45), brk: num('bBrk', 10), breaks,
             bell_in: $('bIn').value, bell_out: $('bOut').value,
             warn_on: $('bWarnOn').checked, warn_file: $('bWarnFile').value, warn_min: num('bWarnMin', 3),
-            pre_on: $('bPreOn').checked, pre_file: $('bPreFile').value, pre_min: num('bPreMin', 1)
+            pre_on: $('bPreOn').checked, pre_file: $('bPreFile').value, pre_min: num('bPreMin', 1),
+            music_on: $('bMusicOn').checked, music_folder: $('bMusicFolder').value, music_min: num('bMusicMin', 1)
         };
     }
 
@@ -40,6 +41,9 @@
             lessons.push(L);
             const b = breaks[n] != null ? breaks[n] : s.brk;
             L.breakAfter = n < last ? b : null;
+            if (s.music_on && s.music_folder && L.breakAfter != null && L.breakAfter - s.music_min >= 3) {
+                L.music = { min: t + s.len + s.music_min, folder: s.music_folder, what: 'ev_music', lesson: n, music: true };
+            }
             t = t + s.len + (n < last ? b : 0);
         }
         return lessons;
@@ -62,6 +66,7 @@
             tr.children[2].textContent = bellsText;
             tbody.appendChild(tr);
             L.bells.forEach(b => events.push(b));
+            if (L.music) events.push(L.music);
             if (s.warn_on && i > 0 && s.warn_min >= lessons[i - 1].breakAfter) {
                 warnings.push(fill(t.warn_overlap, { t: toTime(L.start - s.warn_min) }));
             }
@@ -81,6 +86,12 @@
                     render();
                 });
                 td.append(`${t.break || 'break'}: `, inp, ` ${t.minutes || 'min'} (${toTime(L.end)} – ${toTime(L.end + L.breakAfter)})`);
+                if (L.music) {
+                    // it stops 1 minute before the next bell (a warning bell counts too)
+                    const next = Math.min(...lessons[i + 1].bells.map(b => b.min).filter(m => m > L.music.min));
+                    const end = Number.isFinite(next) ? ` – ${toTime(next - 1)}` : '';
+                    td.append(` · 🎵 ${t.ev_music || 'music'} ${toTime(L.music.min)}${end}`);
+                }
                 br.appendChild(td);
                 tbody.appendChild(br);
             }
@@ -88,7 +99,7 @@
         events.sort((a, b) => a.min - b.min);
         if (events.some(e => e.min < 0 || e.min >= 1440)) warnings.push(t.warn_midnight);
         const seen = {};
-        events.forEach(e => { seen[e.min] = (seen[e.min] || 0) + 1; });
+        events.filter(e => !e.music).forEach(e => { seen[e.min] = (seen[e.min] || 0) + 1; });
         Object.keys(seen).filter(m => seen[m] > 1).forEach(m => warnings.push(fill(t.warn_same, { t: toTime(Number(m)) })));
         const wbox = $('bWarnings');
         wbox.innerHTML = '';
@@ -98,7 +109,9 @@
             p.textContent = '⚠ ' + w;
             wbox.appendChild(p);
         });
-        $('bSave').textContent = fill(t.save, { n: events.length });
+        const nMusic = events.filter(e => e.music).length;
+        $('bSave').textContent = fill(nMusic ? t.save_music : t.save, { n: events.length - nMusic, m: nMusic });
+        $('bReplaceText').textContent = nMusic ? t.replace_music : t.replace;
     }
 
     function fillFiles() {
@@ -132,6 +145,9 @@
         setFile('bWarnFile', s.warn_file); setFile('bPreFile', s.pre_file);
         $('bWarnOn').checked = !!s.warn_on; $('bWarnMin').value = s.warn_min;
         $('bPreOn').checked = !!s.pre_on; $('bPreMin').value = s.pre_min;
+        $('bMusicOn').checked = !!s.music_on;
+        if (s.music_folder && [...$('bMusicFolder').options].some(o => o.value === s.music_folder)) $('bMusicFolder').value = s.music_folder;
+        if (s.music_min != null) $('bMusicMin').value = s.music_min;
         if (Array.isArray(s.days)) document.querySelectorAll('#bDays input:not(.workdays-cb)').forEach(cb => cb.checked = s.days.includes(Number(cb.value)));
         return true;
     }
@@ -153,14 +169,19 @@
         if (isNew && !newName) { showMessageModal('', t.need_name); return; }
         const listName = isNew ? newName : $('bTarget').selectedOptions[0].textContent;
         const replace = !isNew && $('bReplace').checked;
-        if (replace && !confirm(fill(t.confirm_replace, { list: listName, n: events.length }))) return;
+        const nMusic = events.filter(e => e.music).length;
+        if (replace && !confirm(fill(nMusic ? t.confirm_replace_music : t.confirm_replace,
+                                     { list: listName, n: events.length - nMusic, m: nMusic }))) return;
         s.days = days;
         try {
             const r = await fetch('/builder/apply', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    events: events.map(e => ({ time: toTime(e.min), filename: e.file,
-                                               label: `${fill(t.lesson_n || '{n}.', { n: e.lesson })} – ${t[e.what] || ''}` })),
+                    events: events.map(e => e.music
+                        ? { time: toTime(e.min), folder: e.folder, stop_before: 1,
+                            label: `${t.break_label || 'break'} – ${t.ev_music || 'music'}` }
+                        : { time: toTime(e.min), filename: e.file,
+                            label: `${fill(t.lesson_n || '{n}.', { n: e.lesson })} – ${t[e.what] || ''}` }),
                     days, replace, settings: s,
                     list_id: isNew ? null : parseInt($('bTarget').value, 10),
                     new_list: isNew ? newName : null
@@ -168,7 +189,7 @@
             });
             const j = await r.json();
             if (!j.success) { showMessageModal('', j.error || 'Error'); return; }
-            alert(fill(t.saved, { n: j.added, list: listName }) + (j.backup ? '\n' + t.backup : ''));
+            alert(fill(j.music ? t.saved_music : t.saved, { n: j.added, m: j.music, list: listName }) + (j.backup ? '\n' + t.backup : ''));
             window.location.href = '/';
         } catch (e) { showMessageModal('', String(e)); }
     }
@@ -192,6 +213,10 @@
         });
         $('bBrk').addEventListener('change', () => { breaks = {}; render(); });
         $('bTarget').addEventListener('change', syncTarget);
+        // a folder called "Zene"/"Music" is a good first guess
+        const opts = [...$('bMusicFolder').options];
+        const mf = opts.find(o => /^(zene|music)$/i.test(o.textContent)) || opts.find(o => o.value && /zene|music/i.test(o.textContent));
+        if (mf) $('bMusicFolder').value = mf.value;
         $('bSave').addEventListener('click', save);
         syncTarget();
         render();
