@@ -20,7 +20,8 @@ továbbfejlesztése, iskolai használatra. Köszönet az eredeti szerzőnek.
 - Felhasználók két szerepkörrel: Admin és Kezelő (pl. titkárság, portás)
 - Automatikus biztonsági mentések, teljes mentés és visszaállítás gépcseréhez, CSV export/import
 - Magyar és angol felület, beépített Súgó
-- Internet nélkül is teljes értékűen működik
+- A működéséhez nincs szükség internetre
+- Linuxon fut; a telepítési leírás Ubuntu 24.04-hez készült, de más disztribúción (pl. Fedora) is beüzemelhető
 - Szünetzene „a következő csengetésig”: a zene a szünet hosszához igazodik
 
 📄 **[A funkciók áttekintése képekkel (PDF, 3 oldal)](docs/Hangutemezo-funkciok.pdf)**
