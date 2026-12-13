@@ -195,7 +195,8 @@
             "missing_folder": "⚠ missing folder",
             "playlist_word": "playlist",
             "lesson": "lesson {n}",
-            "lesson_col": "Lesson"
+            "lesson_col": "Lesson",
+            "break_label": "break"
         },
         "schedule_lists": {
             "title": "Schedule Lists",
@@ -914,7 +915,8 @@
             "missing_folder": "⚠ hiányzó mappa",
             "playlist_word": "lejátszási lista",
             "lesson": "{n}. óra",
-            "lesson_col": "Óra"
+            "lesson_col": "Óra",
+            "break_label": "szünet"
         },
         "schedule_lists": {
             "title": "Csengetési rendek",

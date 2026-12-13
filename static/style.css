@@ -1859,3 +1859,4 @@ html { scrollbar-gutter: stable; }
 .schedules-table tr.lesson-start td { border-top: 2px solid #cfd8dc; }
 .schedules-table th.lesson-col, .schedules-table td.lesson-cell { width: 3.2rem; text-align: center; padding-left: 0.4rem; padding-right: 0.4rem; }
 .schedules-table td.lesson-cell { font-weight: 700; font-size: 1.1rem; color: #2e7d32; }
+.schedules-table td.lesson-cell .break-label { font-size: 0.8rem; font-weight: 600; color: #90a4ae; }

@@ -582,7 +582,7 @@ async function loadSchedules() {
         console.log('Populating schedules table with', schedules.length, 'items');
         schedulesList.innerHTML = '';
         const weeklyRows = [], onceRows = [], expiredRows = [];
-        const lessons = lessonNumbers(schedules.filter(x => !x.one_off));
+        const lessons = lessonGroups(schedules.filter(x => !x.one_off));
         let prevLesson = null;
         schedules.forEach(schedule => {
             const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -598,8 +598,9 @@ async function loadSchedules() {
             const kindIcon = schedule.kind === 'music' ? '🎵' : '🔔';
             const kindTitle = (appTranslations.kind && appTranslations.kind[schedule.kind]) || schedule.kind;
             const lessonNo = schedule.one_off ? undefined : lessons.get(schedule.id);
-            const lessonTitle = lessonNo !== undefined
-                ? ((appTranslations.current_schedules.lesson || '{n}. lesson').replace('{n}', lessonNo)) : '';
+            const cs = appTranslations.current_schedules;
+            const lessonTitle = lessonNo === 'break' ? (cs.break_label || 'break')
+                : lessonNo !== undefined ? ((cs.lesson || '{n}. lesson').replace('{n}', lessonNo)) : '';
             const displayName = '<span class="sched-name"><span class="sched-prefix">' +
                 `<span class="kind-badge" title="${kindTitle}">${kindIcon}</span></span>&nbsp;` +
                 (schedule.schedule_type === 'playlist'
@@ -622,11 +623,16 @@ async function loadSchedules() {
             const row = document.createElement('tr');
             row.className = rowClass;
             // the lesson number is written once, at the first row of the lesson
+            // (lesson, break, or nothing: before the first / after the last lesson)
             let lessonCell = '';
-            if (lessonNo !== undefined && lessonNo !== prevLesson) {
-                lessonCell = `<span title="${escapeHtml(lessonTitle)}">${lessonNo}.</span>`;
-                if (prevLesson !== null) row.classList.add('lesson-start');
-                prevLesson = lessonNo;
+            if (!schedule.one_off) {
+                const key = lessonNo === undefined ? 'none' : lessonNo;
+                if (key !== prevLesson) {
+                    if (prevLesson !== null) row.classList.add('lesson-start');
+                    if (lessonNo === 'break') lessonCell = `<span class="break-label">${escapeHtml(lessonTitle)}</span>`;
+                    else if (lessonNo !== undefined) lessonCell = `<span title="${escapeHtml(lessonTitle)}">${lessonNo}.</span>`;
+                }
+                prevLesson = key;
             }
             row.innerHTML = `
                 <td class="lesson-cell">${lessonCell}</td>
@@ -1847,6 +1853,36 @@ function lessonNumbers(weekly) {
         if (r === 'in') { lesson++; result.set(s.id, lesson); }
         else if (r === 'out' && lesson >= 0) result.set(s.id, lesson);
         else if (r === 'warn') result.set(s.id, lesson + 1);
+    });
+    return result;
+}
+
+
+// Lesson number, 'break' or undefined for every weekly schedule. A lesson
+// lasts from its first sound (jelző / becsengő) to its last one (kicsengő);
+// anything between two lessons is in the break, anything during a lesson
+// belongs to it, and anything before the first or after the last lesson is
+// neither.
+function lessonGroups(weekly) {
+    const nums = lessonNumbers(weekly);
+    const span = {};
+    weekly.forEach(s => {
+        const n = nums.get(s.id);
+        if (n === undefined) return;
+        if (!span[n]) span[n] = { start: s.time, end: s.time };
+        if (s.time < span[n].start) span[n].start = s.time;
+        if (s.time > span[n].end) span[n].end = s.time;
+    });
+    const order = Object.keys(span).map(Number).sort((a, b) => span[a].start.localeCompare(span[b].start));
+    const result = new Map(nums);
+    weekly.forEach(s => {
+        if (result.has(s.id)) return;
+        for (let i = 0; i < order.length; i++) {
+            const cur = span[order[i]];
+            if (s.time >= cur.start && s.time <= cur.end) { result.set(s.id, order[i]); return; }
+            const next = order[i + 1] !== undefined ? span[order[i + 1]] : null;
+            if (next && s.time > cur.end && s.time < next.start) { result.set(s.id, 'break'); return; }
+        }
     });
     return result;
 }
