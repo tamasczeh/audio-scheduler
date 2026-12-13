@@ -228,19 +228,10 @@
                     </div>
                     <details class="more-options">
                         <summary>{{ pl.more }}</summary>
-                        <div class="playlist-options">
-                            <div class="form-group playlist-option-group">
-                                <label for="maxTracks"><i class="fas fa-hashtag"></i> {{ pl.max_tracks }}</label>
-                                <input type="number" id="maxTracks" class="playlist-number-input" min="1" max="1000">
-                                <small>{{ pl.max_tracks_help }}</small>
-                            </div>
-                            <div class="form-group playlist-option-group">
-                                <label for="trackInterval"><i class="fas fa-clock"></i> {{ pl.track_interval }}</label>
-                                <input type="number" id="trackInterval" class="playlist-number-input" min="0" max="300" value="10" required>
-                            </div>
-                            <div class="form-group">
-                                <label class="checkbox-label"><input type="checkbox" id="shuffleMode" checked> <i class="fas fa-random"></i> {{ pl.shuffle }}</label>
-                            </div>
+                        <div class="dur-choice">
+                            <label>{{ pl.max_a }} <input type="number" id="maxTracks" class="small-num" min="1" max="1000"> {{ pl.max_b }}</label>
+                            <label>{{ pl.gap_a }} <input type="number" id="trackInterval" class="small-num" min="0" max="300" value="10"> {{ pl.gap_b }}</label>
+                            <label><input type="checkbox" id="shuffleMode" checked> {{ pl.shuffle_short }}</label>
                         </div>
                     </details>
 
@@ -327,11 +318,11 @@
                 </div>
                 <details class="more-options">
                     <summary>{{ translations.playlist.more }}</summary>
-                    <div class="time-select"><label for="editMaxTracks">{{ translations.playlist.max_tracks }}:</label>
-                        <input type="number" id="editMaxTracks" class="small-num" min="1" max="1000"></div>
-                    <div class="time-select"><label for="editInterval">{{ translations.playlist.track_interval }}:</label>
-                        <input type="number" id="editInterval" class="small-num" min="0" max="300"></div>
-                    <label class="checkbox-label"><input type="checkbox" id="editShuffle"> {{ translations.playlist.shuffle }}</label>
+                    <div class="dur-choice">
+                        <label>{{ translations.playlist.max_a }} <input type="number" id="editMaxTracks" class="small-num" min="1" max="1000"> {{ translations.playlist.max_b }}</label>
+                        <label>{{ translations.playlist.gap_a }} <input type="number" id="editInterval" class="small-num" min="0" max="300"> {{ translations.playlist.gap_b }}</label>
+                        <label><input type="checkbox" id="editShuffle"> {{ translations.playlist.shuffle_short }}</label>
+                    </div>
                 </details>
             </div>
             <div class="time-select">

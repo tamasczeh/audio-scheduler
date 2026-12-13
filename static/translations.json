@@ -185,7 +185,12 @@
             "fixed_b": "minutes",
             "more": "More settings",
             "until_bell_short": "until next bell",
-            "folder_label": "Folder"
+            "folder_label": "Folder",
+            "max_a": "at most",
+            "max_b": "tracks (empty: no limit)",
+            "gap_a": "gap between tracks:",
+            "gap_b": "seconds",
+            "shuffle_short": "random order"
         },
         "current_schedules": {
             "title": "Current Schedules",
@@ -913,7 +918,12 @@
             "fixed_b": "percig",
             "more": "További beállítások",
             "until_bell_short": "a következő csengetésig",
-            "folder_label": "Mappa"
+            "folder_label": "Mappa",
+            "max_a": "legfeljebb",
+            "max_b": "szám (üresen hagyva nincs korlát)",
+            "gap_a": "szünet a számok között:",
+            "gap_b": "másodperc",
+            "shuffle_short": "véletlen sorrendben"
         },
         "current_schedules": {
             "title": "Jelenlegi ütemezések",
