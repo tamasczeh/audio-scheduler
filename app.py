@@ -429,7 +429,8 @@ migrate = Migrate(app, db)
 # versions with db.create_all, which never adds columns to an existing table)
 # get them automatically at start-up; existing schedules stay untouched.
 NEW_COLUMNS = {
-    'schedule': [('kind', 'VARCHAR(10)'), ('run_date', 'VARCHAR(10)'), ('label', 'VARCHAR(100)')],
+    'schedule': [('kind', 'VARCHAR(10)'), ('run_date', 'VARCHAR(10)'), ('label', 'VARCHAR(100)'),
+                 ('stop_before', 'INTEGER')],
 }
 
 def upgrade_database():
@@ -593,6 +594,71 @@ def play_audio(file_path, volume=1.0, kind='bell', label=None):
     except Exception as e:
         audio_logger.error(f"Error playing audio: {str(e)}", exc_info=True)
 
+def next_bell_after(now):
+    """Time of the next bell (not music) later today, or None."""
+    plan = cal.day_plan(now.date())
+    day_col = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][plan['weekday']]
+    items = []
+    if not plan['silent'] and plan['list_id']:
+        items += [s for s in Schedule.query.filter_by(schedule_list_id=plan['list_id']).all()
+                  if getattr(s, day_col)]
+    today = now.strftime('%Y-%m-%d')
+    items += [s for s in one_off_schedules() if s.run_date == today]
+    hm = now.strftime('%H:%M')
+    times = sorted(s.time for s in items
+                   if s.schedule_type != 'playlist' and s.effective_kind == 'bell'
+                   and not s.is_muted and s.time > hm)
+    if not times:
+        return None
+    return datetime.combine(now.date(), datetime.strptime(times[0], '%H:%M').time())
+
+
+def playlist_options(data):
+    """Duration / stop-before / max tracks / interval / shuffle from a request.
+    Returns (dict, error)."""
+    out = {}
+    def as_int(key, low, high, allow_none=True):
+        v = data.get(key)
+        if v is None or v == '':
+            return None, None if allow_none else f'{key} is required'
+        try:
+            v = int(v)
+        except (TypeError, ValueError):
+            return None, 'Invalid number'
+        if not low <= v <= high:
+            return None, 'Invalid number'
+        return v, None
+    if 'stop_before' in data:
+        v, err = as_int('stop_before', 0, 30)
+        if err: return None, err
+        out['stop_before'] = v
+    if 'playlist_duration' in data:
+        v, err = as_int('playlist_duration', 1, 480)
+        if err: return None, err
+        out['playlist_duration'] = v if v is not None else 60
+    if 'max_tracks' in data:
+        v, err = as_int('max_tracks', 1, 1000)
+        if err: return None, err
+        out['max_tracks'] = v
+    if 'track_interval' in data:
+        v, err = as_int('track_interval', 0, 300)
+        if err: return None, err
+        out['track_interval'] = v if v is not None else 10
+    if 'shuffle_mode' in data:
+        out['shuffle_mode'] = bool(data.get('shuffle_mode'))
+    return out, None
+
+
+def playlist_folder_ok(folder_path):
+    """True if folder_path is a folder with sound files inside playlists/."""
+    if not folder_path:
+        return False
+    full = APP_ROOT.joinpath(folder_path)
+    if not path_is_inside(full, APP_ROOT.joinpath('playlists')) or not full.is_dir():
+        return False
+    return any(f.suffix.lower() in ALLOWED_AUDIO_EXTENSIONS for f in full.iterdir() if f.is_file())
+
+
 def play_playlist(schedule_id):
     """Play a playlist schedule (blocks until it ends; runs in its own thread)."""
     try:
@@ -623,8 +689,20 @@ def play_playlist(schedule_id):
             if schedule.shuffle_mode:
                 random.shuffle(audio_files)
 
+            duration = schedule.playlist_duration or 60
+            if schedule.stop_before is not None:
+                # play until the next bell, stopping a little before it
+                now = datetime.now()
+                nxt = next_bell_after(now)
+                if nxt is not None:
+                    duration = (nxt - now).total_seconds() / 60 - schedule.stop_before
+                    if duration < 0.5:
+                        playlist_logger.info(f"Playlist {schedule_id}: next bell too close, not starting")
+                        return
+                playlist_logger.info(f"Playlist {schedule_id} plays until the next bell: "
+                                     f"{duration:.1f} min")
             args = dict(files=audio_files, label=folder_path.name,
-                        duration_minutes=schedule.playlist_duration or 60,
+                        duration_minutes=duration,
                         track_interval=schedule.track_interval, max_tracks=schedule.max_tracks,
                         shuffle=schedule.shuffle_mode,
                         volume=schedule.volume if schedule.volume is not None else 1.0)
@@ -954,7 +1032,7 @@ CSV_DAY_ALIASES = {
 }
 CSV_COLUMNS = ['Schedule List Name', 'Audio File', 'Time', 'Days', 'Is Muted', 'Created Date',
                'Type', 'Folder', 'Kind', 'Volume', 'Label',
-               'Playlist Duration', 'Max Tracks', 'Track Interval', 'Shuffle']
+               'Playlist Duration', 'Max Tracks', 'Track Interval', 'Shuffle', 'Stop Before Bell']
 
 
 @app.route('/settings/export_csv')
@@ -991,6 +1069,7 @@ def export_schedules_csv():
                 s.max_tracks if is_playlist and s.max_tracks is not None else '',
                 s.track_interval if is_playlist and s.track_interval is not None else '',
                 ('Yes' if s.shuffle_mode else 'No') if is_playlist else '',
+                s.stop_before if is_playlist and s.stop_before is not None else '',
             ])
         # BOM: Excel then shows accented letters correctly
         csv_content = '﻿' + output.getvalue()
@@ -1119,6 +1198,7 @@ def import_schedules_csv():
                 max_tracks=_csv_int(row.get('Max Tracks'), None, 1, 10000) if is_playlist else None,
                 track_interval=_csv_int(row.get('Track Interval'), 10, 0, 3600) if is_playlist else 10,
                 shuffle_mode=(row.get('Shuffle', 'yes').lower() in ('yes', 'true', '1', 'igen', '')) if is_playlist else True,
+                stop_before=_csv_int(row.get('Stop Before Bell'), None, 0, 30) if is_playlist else None,
             ))
 
         if not new_schedules:
@@ -1161,8 +1241,7 @@ def schedule_source_exists(item):
     `item` is a Schedule or a dict with the same fields."""
     get = (lambda k: item.get(k)) if isinstance(item, dict) else (lambda k: getattr(item, k))
     if get('schedule_type') == 'playlist':
-        folder = get('folder_path') or ''
-        return bool(folder) and APP_ROOT.joinpath(folder).is_dir()
+        return playlist_folder_ok(get('folder_path') or '')
     name = get('filename') or ''
     return bool(name) and os.path.isfile(resolve_audio_path(name))
 
@@ -1428,6 +1507,12 @@ def add_playlist_schedule():
         track_interval = data.get('track_interval', 10)
         shuffle_mode = data.get('shuffle_mode', True)
         
+        opts, err = playlist_options({k: data[k] for k in ('stop_before', 'max_tracks', 'track_interval') if k in data})
+        if err:
+            return jsonify({'error': err}), 400
+        stop_before = opts.get('stop_before')
+        max_tracks = opts.get('max_tracks')
+        track_interval = opts.get('track_interval', 10) if 'track_interval' in opts else 10
         # Set default duration if not provided or None
         if playlist_duration is None or playlist_duration == '':
             playlist_duration = 60  # Default to 60 minutes
@@ -1493,7 +1578,9 @@ def add_playlist_schedule():
             playlist_duration=playlist_duration,
             max_tracks=max_tracks,
             track_interval=track_interval,
-            shuffle_mode=shuffle_mode
+            shuffle_mode=shuffle_mode,
+            stop_before=stop_before,
+            label=str(data.get('label') or '').strip()[:100] or None,
         )
         
         db.session.add(schedule)
@@ -2365,6 +2452,21 @@ def update_schedule(schedule_id):
         schedule.kind = new_kind
     if 'label' in data:
         schedule.label = str(data.get('label') or '').strip()[:100] or None
+    if schedule.schedule_type == 'playlist':
+        if 'folder_path' in data and data.get('folder_path') != schedule.folder_path:
+            if not playlist_folder_ok(data.get('folder_path')):
+                return jsonify({'success': False, 'error': 'Playlist folder not found'}), 400
+            schedule.folder_path = data['folder_path']
+        opts, err = playlist_options(data)
+        if err:
+            return jsonify({'success': False, 'error': err}), 400
+        for k, v in opts.items():
+            setattr(schedule, k, v)
+    elif data.get('filename'):
+        name = data['filename']
+        if safe_audio_filename(name) != name or not os.path.isfile(resolve_audio_path(name)):
+            return jsonify({'success': False, 'error': 'Audio file not found'}), 400
+        schedule.filename = name
 
     # Update fields
     schedule.time = new_time

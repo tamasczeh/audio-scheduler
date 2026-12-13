@@ -54,6 +54,9 @@ class Schedule(db.Model):
 
     # Optional short name shown in the list, e.g. "1. óra – becsengő"
     label = db.Column(db.String(100), nullable=True)
+    # Playlists: stop this many minutes before the next bell of the day
+    # (None = play for playlist_duration minutes)
+    stop_before = db.Column(db.Integer, nullable=True)
 
     @property
     def is_one_off(self):
@@ -103,6 +106,7 @@ class Schedule(db.Model):
             'next_run': self.next_run_time(),
             'run_date': self.run_date,
             'label': self.label or '',
+            'stop_before': self.stop_before,
             'one_off': self.is_one_off,
             'expired': self.is_expired,
         }

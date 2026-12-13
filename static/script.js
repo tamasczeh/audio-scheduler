@@ -680,9 +680,12 @@ async function loadSchedules() {
 }
 
 // Edit schedule modal logic
-function openEditModal(id) {
+async function openEditModal(id) {
     const schedule = currentSchedules.find(s => s.id === id);
     if (!schedule) return;
+    if (schedule.schedule_type === 'playlist' && !(playlistFolders || []).length) {
+        await loadPlaylistFolders();     // folders for the folder choice
+    }
 
     // Set hidden id
     document.getElementById('editScheduleId').value = id;
@@ -718,6 +721,35 @@ function openEditModal(id) {
         if (radio) radio.checked = true;
     }
 
+    // What is played: a file, or a playlist folder with its options
+    const isPl = schedule.schedule_type === 'playlist';
+    document.getElementById('editFileRow').style.display = isPl ? 'none' : '';
+    document.getElementById('editPlaylistRows').style.display = isPl ? '' : 'none';
+    const fill = (sel, values, current, text) => {
+        sel.innerHTML = '';
+        const list = values.slice();
+        if (current && !list.includes(current)) list.unshift(current);   // missing one stays selectable
+        list.forEach(v => {
+            const o = document.createElement('option');
+            o.value = v; o.textContent = text ? text(v) : v; o.selected = v === current;
+            sel.appendChild(o);
+        });
+    };
+    if (isPl) {
+        fill(document.getElementById('editFolder'), (playlistFolders || []).map(f => f.path), schedule.folder_path,
+             v => v.split('/').pop());
+        const until = schedule.stop_before !== null && schedule.stop_before !== undefined;
+        document.querySelector(`input[name="editDurMode"][value="${until ? 'until' : 'fixed'}"]`).checked = true;
+        document.getElementById('editStopBefore').value = until ? schedule.stop_before : 1;
+        document.getElementById('editDuration').value = schedule.playlist_duration || 60;
+        document.getElementById('editMaxTracks').value = schedule.max_tracks || '';
+        document.getElementById('editInterval').value = schedule.track_interval ?? 10;
+        document.getElementById('editShuffle').checked = !!schedule.shuffle_mode;
+    } else {
+        fill(document.getElementById('editFile'), (typeof uploadedFiles !== 'undefined' ? uploadedFiles : []).slice().sort(),
+             schedule.filename);
+    }
+
     // Show modal
     document.getElementById('editModal').style.display = 'flex';
 }
@@ -743,22 +775,38 @@ async function confirmEdit() {
         return;
     }
 
+    const payload = {
+        time, days, date,
+        label: (document.getElementById('editLabel') || {}).value || '',
+        kind: (document.querySelector('input[name="editKind"]:checked') || {}).value
+    };
+    const sched = currentSchedules.find(s => s.id === id) || {};
+    if (sched.schedule_type === 'playlist') {
+        const until = (document.querySelector('input[name="editDurMode"]:checked') || {}).value === 'until';
+        Object.assign(payload, {
+            folder_path: document.getElementById('editFolder').value,
+            stop_before: until ? parseInt(document.getElementById('editStopBefore').value || '0') : null,
+            playlist_duration: parseInt(document.getElementById('editDuration').value || '60'),
+            max_tracks: document.getElementById('editMaxTracks').value || null,
+            track_interval: document.getElementById('editInterval').value || 10,
+            shuffle_mode: document.getElementById('editShuffle').checked
+        });
+    } else {
+        payload.filename = document.getElementById('editFile').value;
+    }
     try {
         const resp = await fetch(`/update_schedule/${id}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                time, days, date,
-                label: (document.getElementById('editLabel') || {}).value || '',
-                kind: (document.querySelector('input[name="editKind"]:checked') || {}).value
-            })
+            body: JSON.stringify(payload)
         });
         const data = await resp.json();
         if (data.success) {
             hideEditModal();
             loadSchedules();
+            if (document.getElementById('playlistsTab')?.classList.contains('active')) loadPlaylistSchedules();
         } else {
-            showMessageModal('Error', data.error || 'Failed to update schedule');
+            showMessageModal('Error', trMsg(data.error || 'Failed to update schedule'));
         }
     } catch (e) {
         console.error(e);
@@ -1040,7 +1088,9 @@ async function loadPlaylistFolders() {
 async function addPlaylistSchedule() {
     const folderPath = document.getElementById('folderSelect').value;
     const time = document.getElementById('playlistTimeInput').value;
+    const untilBell = (document.querySelector('input[name="plDurMode"]:checked') || {}).value !== 'fixed';
     const duration = document.getElementById('playlistDuration').value;
+    const stopBefore = document.getElementById('playlistStopBefore').value;
     const maxTracks = document.getElementById('maxTracks').value;
     const trackInterval = document.getElementById('trackInterval').value;
     const shuffleMode = document.getElementById('shuffleMode').checked;
@@ -1075,6 +1125,7 @@ async function addPlaylistSchedule() {
                 days: plOnce ? [] : days,
                 date: plDate,
                 playlist_duration: duration ? parseInt(duration) : null,
+                stop_before: untilBell ? parseInt(stopBefore || '0') : null,
                 max_tracks: maxTracks ? parseInt(maxTracks) : null,
                 track_interval: parseInt(trackInterval),
                 shuffle_mode: shuffleMode
@@ -1088,7 +1139,7 @@ async function addPlaylistSchedule() {
             // Reset form
             document.getElementById('folderSelect').value = '';
             document.getElementById('playlistTimeInput').value = '';
-            document.getElementById('playlistDuration').value = '';
+            document.getElementById('playlistDuration').value = '8';
             document.getElementById('maxTracks').value = '';
             document.getElementById('trackInterval').value = '10';
             document.getElementById('shuffleMode').checked = true;
@@ -1113,6 +1164,7 @@ async function loadPlaylistSchedules() {
     try {
         const response = await fetch('/get_schedules');
         const schedules = await response.json();
+        currentSchedules = schedules;   // so the edit window finds them
         
         // Filter only playlist schedules
         const playlistSchedules = schedules.filter(s => s.schedule_type === 'playlist');
@@ -1132,7 +1184,9 @@ async function loadPlaylistSchedules() {
             if (schedule.missing && !schedule.expired) row.classList.add('missing');
             
             // Create combined configuration text
-            const durationText = schedule.playlist_duration ? `${schedule.playlist_duration} min` : (appTranslations.playlist?.unlimited || 'Unlimited');
+            const durationText = (schedule.stop_before !== null && schedule.stop_before !== undefined)
+                ? (appTranslations.playlist?.until_bell_short || 'until next bell')
+                : schedule.playlist_duration ? `${schedule.playlist_duration} min` : (appTranslations.playlist?.unlimited || 'Unlimited');
             const tracksText = schedule.max_tracks ? `${schedule.max_tracks} tracks` : (appTranslations.playlist?.unlimited || 'Unlimited');
             const intervalText = schedule.track_interval ? `${schedule.track_interval}s` : 'No interval';
             const shuffleText = schedule.shuffle_mode ? (appTranslations.playlist?.shuffle_enabled || 'On') : (appTranslations.playlist?.shuffle_disabled || 'Off');
@@ -1162,6 +1216,9 @@ async function loadPlaylistSchedules() {
                 <td>${configurationText}</td>
                 <td>${nextRun}</td>
                 <td>
+                    <button onclick="openEditModal(${schedule.id})" class="action-btn" title="${appTranslations.current_schedules?.edit || 'Edit'}">
+                        <i class="fas fa-pen"></i>
+                    </button>
                     <button onclick="toggleMute(${schedule.id})" class="action-btn" title="${muteTitle}">
                         <i class="fas fa-volume-${schedule.is_muted ? 'mute' : 'up'}"></i>
                     </button>

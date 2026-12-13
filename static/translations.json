@@ -157,7 +157,7 @@
             "duration_help": "Leave empty for unlimited duration",
             "track_interval": "Interval between tracks (seconds)",
             "max_tracks": "Max Tracks",
-            "max_tracks_help": "Leave empty for unlimited tracks",
+            "max_tracks_help": "Leave empty for no limit.",
             "shuffle": "Shuffle/Random playback",
             "shuffle_enabled": "Enabled",
             "shuffle_disabled": "Disabled",
@@ -177,7 +177,15 @@
             "current_days": "Days",
             "current_properties": "Properties",
             "current_next_run": "Next run",
-            "current_action": "Action"
+            "current_action": "Action",
+            "duration_mode": "How long?",
+            "until_bell_a": "until the next bell, stopping",
+            "until_bell_b": "minutes before it",
+            "fixed_a": "for a fixed time:",
+            "fixed_b": "minutes",
+            "more": "More settings",
+            "until_bell_short": "until next bell",
+            "folder_label": "Folder"
         },
         "current_schedules": {
             "title": "Current Schedules",
@@ -872,12 +880,12 @@
             "tab_title": "Lejátszási listák",
             "schedules_tab": "Ütemezések",
             "folder": "Lejátszási lista mappa",
-            "select_folder": "Válasszon lejátszási lista mappát",
+            "select_folder": "Válassz lejátszási mappát",
             "duration": "Időtartam (perc)",
             "duration_help": "Hagyja üresen a korlátlan időtartamhoz",
             "track_interval": "Számok közötti időköz (másodperc)",
             "max_tracks": "Maximális számok",
-            "max_tracks_help": "Hagyja üresen a korlátlan számokhoz",
+            "max_tracks_help": "Üresen hagyva nincs korlát.",
             "shuffle": "Véletlen/Keverés lejátszás",
             "shuffle_enabled": "Engedélyezve",
             "shuffle_disabled": "Tiltva",
@@ -897,7 +905,15 @@
             "current_days": "Napok",
             "current_properties": "Jellemzők",
             "current_next_run": "Következő lejátszás",
-            "current_action": "Művelet"
+            "current_action": "Művelet",
+            "duration_mode": "Meddig szóljon?",
+            "until_bell_a": "a következő csengetésig, előtte",
+            "until_bell_b": "perccel álljon le",
+            "fixed_a": "fix ideig:",
+            "fixed_b": "percig",
+            "more": "További beállítások",
+            "until_bell_short": "a következő csengetésig",
+            "folder_label": "Mappa"
         },
         "current_schedules": {
             "title": "Jelenlegi ütemezések",
@@ -1298,7 +1314,8 @@
             "You cannot delete yourself": "Saját magadat nem törölheted.",
             "User not found": "A felhasználó nem található.",
             "Only an administrator can do this": "Ezt csak admin teheti meg.",
-            "Row {n}: {x}": "{n}. sor: {x}"
+            "Row {n}: {x}": "{n}. sor: {x}",
+            "Invalid number": "Érvénytelen szám."
         },
         "days_ui": {
             "workdays": "Munkanapok (H–P)",
