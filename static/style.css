@@ -1867,3 +1867,5 @@ html { scrollbar-gutter: stable; }
 .more-options summary { cursor: pointer; color: #555; font-weight: 600; }
 .more-options[open] summary { margin-bottom: 0.6rem; }
 #editPlaylistRows .edit-dur { margin: 0.5rem 0; }
+.sched-time { white-space: nowrap; }
+.time-note { font-size: 0.75rem; color: #888; white-space: nowrap; }

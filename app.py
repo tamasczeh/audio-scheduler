@@ -1624,8 +1624,37 @@ def get_schedules():
         d['empty_folder'] = bool(d['missing'] and schedule.schedule_type == 'playlist'
                                  and schedule.folder_path
                                  and APP_ROOT.joinpath(schedule.folder_path).is_dir())
+        if schedule.schedule_type == 'playlist':
+            d['end_time'], d['end_note'] = playlist_end_time(schedule, schedules, one_offs)
         result.append(d)
     return jsonify(result)
+
+
+def playlist_end_time(pl, weekly, one_offs):
+    """When a playlist stops ("HH:MM"), as planned, and whether it is
+    'bell' (until the next bell) or 'fixed'."""
+    def plus(hm, minutes):
+        t = datetime.strptime(hm, '%H:%M') + timedelta(minutes=minutes)
+        return t.strftime('%H:%M') if t.day == 1 else '23:59'
+    fixed = plus(pl.time, pl.playlist_duration or 60)
+    if pl.stop_before is None:
+        return fixed, 'fixed'
+    cols = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+    if pl.run_date:
+        days = [datetime.strptime(pl.run_date, '%Y-%m-%d').weekday()]
+        extra = [s for s in one_offs if s.run_date == pl.run_date]
+    else:
+        days = [i for i, c in enumerate(cols) if getattr(pl, c)]
+        extra = []
+    ends = []
+    for day in days:
+        items = [s for s in weekly if getattr(s, cols[day])] + extra
+        later = sorted(s.time for s in items
+                       if s.schedule_type != 'playlist' and s.effective_kind == 'bell'
+                       and not s.is_muted and s.time > pl.time)
+        ends.append(plus(later[0], -pl.stop_before) if later else fixed)
+    return (min(ends) if ends else fixed), 'bell'
+
 
 def next_planned_run(now=None, days_ahead=400):
     """The next schedule that will really play, following the school calendar

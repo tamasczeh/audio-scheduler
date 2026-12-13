@@ -636,7 +636,7 @@ async function loadSchedules() {
             row.innerHTML = `
                 <td class="lesson-cell">${lessonCell}</td>
                 <td>${displayName}</td>
-                <td>${schedule.time}</td>
+                <td class="sched-time">${timeRange(schedule)}</td>
                 <td>${schedule.one_off ? formatOnceDate(schedule.run_date) : formatDays(schedule.days)}</td>
                 <td>${nextRun}</td>
                 <td>
@@ -1210,7 +1210,7 @@ async function loadPlaylistSchedules() {
             
             row.innerHTML = `
                 <td>${escapeHtml(folderName)}${schedule.missing ? `<div class="sched-missing">${escapeHtml(missingText(schedule))}</div>` : ''}</td>
-                <td>${schedule.time}</td>
+                <td class="sched-time">${timeRange(schedule)}</td>
                 <td>${daysText}</td>
                 <td>${configurationText}</td>
                 <td>${nextRun}</td>
@@ -1949,4 +1949,13 @@ function missingText(schedule) {
     const cs = appTranslations.current_schedules || {};
     if (schedule.schedule_type !== 'playlist') return cs.missing || 'missing sound file';
     return schedule.empty_folder ? (cs.empty_folder || 'empty folder') : (cs.missing_folder || 'missing folder');
+}
+
+
+// "12:51" or, for music, "12:51 – 13:09" (with a small note when it follows the next bell)
+function timeRange(schedule) {
+    if (schedule.schedule_type !== 'playlist' || !schedule.end_time) return schedule.time;
+    const note = schedule.end_note === 'bell'
+        ? `<div class="time-note">${escapeHtml(appTranslations.playlist?.until_bell_short || 'until next bell')}</div>` : '';
+    return `${schedule.time}&nbsp;–&nbsp;${schedule.end_time}${note}`;
 }
