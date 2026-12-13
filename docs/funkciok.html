@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Hangütemező – funkciók</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.2pt; line-height: 1.45; color: #222; }
+  h1 { color: #2e7d32; font-size: 22pt; margin: 0 0 2mm; }
+  .sub { color: #555; margin: 0 0 6mm; }
+  h2 { color: #2e7d32; font-size: 13pt; margin: 5mm 0 2mm; border-bottom: 1px solid #c8e6c9; padding-bottom: 1mm; }
+  ul { margin: 1mm 0 2mm; padding-left: 6mm; }
+  li { margin: 0.8mm 0; }
+  b { color: #111; }
+  .lead { background: #f1f8e9; border-left: 4px solid #4caf50; padding: 3mm 4mm; margin: 0 0 4mm; }
+  figure { margin: 4mm 0; page-break-inside: avoid; }
+  figure img { width: 76%; display: block; margin: 0 auto; border: 1px solid #ccc; border-radius: 2mm; }
+  figcaption { font-size: 8.8pt; color: #555; margin: 1.5mm 12% 0; }
+  .page-break { page-break-before: always; }
+  .small { font-size: 8.8pt; color: #555; }
+  section { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Hangütemező</h1>
+<p class="sub">Iskolai csengetőprogram – a funkciók áttekintése<br>
+<span class="small">Továbbfejlesztett változat · az eredeti program szerzője: István Szalontai ·
+github.com/tamasczeh/audio-scheduler</span></p>
+
+<div class="lead">
+A Hangütemező egy számítógépről szólaltatja meg az iskola csengetéseit és a szünetekben a zenét.
+A gép hangkimenete az erősítőn keresztül az épület hangszóróira szól. A program böngészőből
+kezelhető a gépen és a hálózat más számítógépeiről is, telepíteni a kezelő gépekre semmit nem kell.
+Ingyenes, nyílt forráskódú, Ubuntu Linuxon fut, és internet nélkül is működik.
+</div>
+
+<section>
+<h2>Csengetések és zenék</h2>
+<ul>
+  <li><b>Heti ismétlődés</b> a kijelölt napokon (gyors választás: „Munkanapok H–P”), vagy <b>egyszeri</b> lejátszás egy adott napon és időpontban (pl. ünnepség, tűzriadó-próba).</li>
+  <li><b>Két típus: Csengő és Zene.</b> A csengőnek elsőbbsége van: ha zene szól, az elhalkul, megáll, szól a csengő, majd a zene ott folytatódik, ahol abbamaradt.</li>
+  <li><b>Szünetzene lejátszási listából:</b> egy mappa zenéi szólnak, akár véletlen sorrendben. Időtartam: fix percig, vagy <b>„a következő csengetésig”</b> – ilyenkor a zene a következő csengetés előtt magától leáll, így a hossza a szünethez igazodik.</li>
+  <li>A listában látszik, <b>meddig szól a zene</b> (pl. 12:51 – 13:09), az órák sorszáma és a szünetek.</li>
+  <li><b>Hangerő</b> minden tételhez külön, 1%-os pontossággal; tételenként némítás; minden utólag szerkeszthető (időpont, napok, hangfájl, mappa, időtartam).</li>
+  <li>Hiányzó hangfájl vagy üres zenemappa esetén <b>piros figyelmeztetés</b>, még mielőtt a csengetés elmaradna.</li>
+</ul>
+</section>
+
+<figure>
+  <img src="kepek/vezerlopult.png">
+  <figcaption>Vezérlőpult: felül az állapotsor (hang rendben, következő csengetés, aktív csengetési rend) és a két kapcsoló, alatta a csengetések óránként csoportosítva, a szünetekben a zenével.</figcaption>
+</figure>
+
+<section>
+<h2>Csengetési rendek és a készítő</h2>
+<ul>
+  <li>Több <b>csengetési rend</b> (pl. „Normál” és „Rövidített”), egy kattintással váltható.</li>
+  <li><b>Csengetési rend készítő:</b> megadod az első óra kezdetét, az órák és a szünetek hosszát és a hangokat, a program kiszámolja az összes csengetést. Bármelyik szünet hossza külön módosítható, a későbbi időpontok maguktól eltolódnak.</li>
+  <li>Választható <b>jelzőcsengő</b> becsengetés előtt, <b>jelzés</b> kicsengetés előtt és <b>zene a szünetekben</b>.</li>
+  <li>Mentés előtt előnézet; alapból új csengetési rendbe ment, a meglévő nem változik.</li>
+</ul>
+</section>
+
+<figure>
+  <img src="kepek/keszito.png">
+  <figcaption>Csengetési rend készítő: néhány beállításból kiszámolja a teljes napot, az előnézetben a szünetzenével együtt.</figcaption>
+</figure>
+
+<section>
+<h2>Iskolai naptár</h2>
+<ul>
+  <li>Tanév kezdete és vége: a tanéven kívül (pl. nyári szünet) semmi nem szól.</li>
+  <li>A magyar <b>munkaszüneti napok</b> maguktól bekerülnek (internet nélkül is).</li>
+  <li>Bejegyezhető <b>szünet</b> (őszi, téli, tavaszi), <b>szombati munkanap</b> („mint egy hétfő”) és <b>más csengetési rend</b> egy napra vagy időszakra (pl. rövidített órák).</li>
+  <li>„<b>Ma mégis szóljon</b>” – ha egy szünnapon kivételesen mégis csengetni kell.</li>
+</ul>
+</section>
+
+<figure>
+  <img src="kepek/naptar.png">
+  <figcaption>Naptár: havi nézet a szünetekkel és ünnepekkel.</figcaption>
+</figure>
+
+<section>
+<h2>Napi kezelés</h2>
+<ul>
+  <li><b>Állapotsor</b> minden oldalon: működik-e a hangkimenet, mi szól legközelebb, melyik csengetési rend aktív.</li>
+  <li><b>Csengők szüneteltetése</b> (pl. rendezvény alatt a zene marad) és <b>Minden némítása</b>, igény szerint lejárati idővel.</li>
+  <li><b>Most szól</b> panel: az éppen szóló hang hangereje élőben állítható, megállítható.</li>
+  <li><b>„Hangszórókon”</b> gomb: bármelyik hangfájl azonnal lejátszható az épület hangszóróin (pl. tűzriadó). A ▶ gomb csak a saját gépen játssza le előhallgatásra.</li>
+</ul>
+</section>
+
+<section>
+<h2>Felhasználók, biztonság, mentés</h2>
+<ul>
+  <li>Bejelentkezés jelszóval; két szerepkör: <b>Admin</b> (minden beállítás) és <b>Kezelő</b> (csak a napi teendők: mai csengetések, kapcsolók, lejátszás a hangszórókon).</li>
+  <li>Minden nagyobb módosítás előtt <b>automatikus biztonsági mentés</b>, a Beállításokban visszaállítható.</li>
+  <li><b>Teljes mentés</b> egy ZIP fájlba (beállítások, naptár, felhasználók, hangfájlok, zenék) – gépcserénél egy lépésben visszatölthető.</li>
+  <li>Csengetési rend exportálása és importálása <b>CSV-ben</b> (Excel-lel is szerkeszthető).</li>
+  <li>A módosítások naplózva vannak (ki, mikor, mit változtatott).</li>
+</ul>
+</section>
+
+<section>
+<h2>Üzemeltetés</h2>
+<ul>
+  <li>Ubuntu 24.04 LTS-en fut egy erre kijelölt számítógépen; áramszünet vagy újraindítás után magától elindul.</li>
+  <li>A hangkimenetet a program figyeli; ha a hang megszakad, újracsatlakozik, és pirossal jelez.</li>
+  <li>Magyar és angol felület, beépített <b>Súgó</b> a ritkábban használt funkciókhoz.</li>
+  <li>Internet nem szükséges; zárt iskolai hálózatban is használható.</li>
+</ul>
+<p class="small">Telepítési útmutató és követelmények: TELEPITES.md a GitHub-oldalon
+(github.com/tamasczeh/audio-scheduler). A program ingyenes, nyílt forráskódú, a forrás és minden
+leírás ugyanott található.</p>
+</section>
+
+</body>
+</html>

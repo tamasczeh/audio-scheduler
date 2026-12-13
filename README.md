@@ -21,6 +21,11 @@ továbbfejlesztése, iskolai használatra. Köszönet az eredeti szerzőnek.
 - Automatikus biztonsági mentések, teljes mentés és visszaállítás gépcseréhez, CSV export/import
 - Magyar és angol felület, beépített Súgó
 - Internet nélkül is teljes értékűen működik
+- Szünetzene „a következő csengetésig”: a zene a szünet hosszához igazodik
+
+📄 **[A funkciók áttekintése képekkel (PDF, 3 oldal)](docs/Hangutemezo-funkciok.pdf)**
+
+![Vezérlőpult](docs/kepek/vezerlopult.png)
 
 ## Telepítés
 
