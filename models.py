@@ -40,7 +40,7 @@ class Schedule(db.Model):
     schedule_type = db.Column(db.String(20), default='single_file')  # 'single_file' or 'playlist'
     folder_path = db.Column(db.String(500), nullable=True)  # Path to playlist folder
     playlist_duration = db.Column(db.Integer, nullable=True)  # Duration in minutes
-    track_interval = db.Column(db.Integer, default=10)  # Seconds between tracks
+    track_interval = db.Column(db.Integer, default=1)  # Seconds between tracks
     max_tracks = db.Column(db.Integer, nullable=True)  # Maximum number of tracks to play
     shuffle_mode = db.Column(db.Boolean, default=True)  # Random/shuffle playback
 

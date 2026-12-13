@@ -643,7 +643,7 @@ def playlist_options(data):
     if 'track_interval' in data:
         v, err = as_int('track_interval', 0, 300)
         if err: return None, err
-        out['track_interval'] = v if v is not None else 10
+        out['track_interval'] = v if v is not None else 1
     if 'shuffle_mode' in data:
         out['shuffle_mode'] = bool(data.get('shuffle_mode'))
     return out, None
@@ -1196,7 +1196,7 @@ def import_schedules_csv():
                 volume=volume, kind=kind, label=row.get('Label') or None,
                 playlist_duration=_csv_int(row.get('Playlist Duration'), 60 if is_playlist else None, 1, 1440) if is_playlist else None,
                 max_tracks=_csv_int(row.get('Max Tracks'), None, 1, 10000) if is_playlist else None,
-                track_interval=_csv_int(row.get('Track Interval'), 10, 0, 3600) if is_playlist else 10,
+                track_interval=_csv_int(row.get('Track Interval'), 1, 0, 3600) if is_playlist else 1,
                 shuffle_mode=(row.get('Shuffle', 'yes').lower() in ('yes', 'true', '1', 'igen', '')) if is_playlist else True,
                 stop_before=_csv_int(row.get('Stop Before Bell'), None, 0, 30) if is_playlist else None,
             ))
@@ -1504,15 +1504,15 @@ def add_playlist_schedule():
         days = data.get('days', [])
         playlist_duration = data.get('playlist_duration')
         max_tracks = data.get('max_tracks')
-        track_interval = data.get('track_interval', 10)
+        track_interval = data.get('track_interval', 1)
         shuffle_mode = data.get('shuffle_mode', True)
         
         opts, err = playlist_options({k: data[k] for k in ('stop_before', 'max_tracks', 'track_interval') if k in data})
         if err:
             return jsonify({'error': err}), 400
-        stop_before = opts.get('stop_before')
+        stop_before = opts.get('stop_before') if 'stop_before' in data else 1   # default: until the next bell
         max_tracks = opts.get('max_tracks')
-        track_interval = opts.get('track_interval', 10) if 'track_interval' in opts else 10
+        track_interval = opts.get('track_interval', 1) if 'track_interval' in opts else 1
         # Set default duration if not provided or None
         if playlist_duration is None or playlist_duration == '':
             playlist_duration = 60  # Default to 60 minutes

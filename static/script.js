@@ -742,7 +742,7 @@ async function openEditModal(id) {
         document.getElementById('editStopBefore').value = until ? schedule.stop_before : 1;
         document.getElementById('editDuration').value = schedule.playlist_duration || 60;
         document.getElementById('editMaxTracks').value = schedule.max_tracks || '';
-        document.getElementById('editInterval').value = schedule.track_interval ?? 10;
+        document.getElementById('editInterval').value = schedule.track_interval ?? 1;
         document.getElementById('editShuffle').checked = !!schedule.shuffle_mode;
     } else {
         fill(document.getElementById('editFile'), (typeof uploadedFiles !== 'undefined' ? uploadedFiles : []).slice().sort(),
@@ -787,7 +787,7 @@ async function confirmEdit() {
             stop_before: until ? parseInt(document.getElementById('editStopBefore').value || '0') : null,
             playlist_duration: parseInt(document.getElementById('editDuration').value || '60'),
             max_tracks: document.getElementById('editMaxTracks').value || null,
-            track_interval: document.getElementById('editInterval').value || 10,
+            track_interval: document.getElementById('editInterval').value || 1,
             shuffle_mode: document.getElementById('editShuffle').checked
         });
     } else {
@@ -1140,7 +1140,7 @@ async function addPlaylistSchedule() {
             document.getElementById('playlistTimeInput').value = '';
             document.getElementById('playlistDuration').value = '8';
             document.getElementById('maxTracks').value = '';
-            document.getElementById('trackInterval').value = '10';
+            document.getElementById('trackInterval').value = '1';
             document.getElementById('shuffleMode').checked = true;
             document.getElementById('folderPreview').classList.remove('show');
             
