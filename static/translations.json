@@ -209,7 +209,8 @@
             "playlist_word": "playlist",
             "lesson": "lesson {n}",
             "lesson_col": "Lesson",
-            "break_label": "break"
+            "break_label": "break",
+            "empty_folder": "⚠ empty folder"
         },
         "schedule_lists": {
             "title": "Schedule Lists",
@@ -315,7 +316,7 @@
                 "Saturday",
                 "Sunday"
             ],
-            "missing": "⚠ {n} missing sound files",
+            "missing": "⚠ {n} will not play",
             "missing_hint": "Click to show the schedules with a missing sound file in the list"
         },
         "kind": {
@@ -942,7 +943,8 @@
             "playlist_word": "lejátszási lista",
             "lesson": "{n}. óra",
             "lesson_col": "Óra",
-            "break_label": "szünet"
+            "break_label": "szünet",
+            "empty_folder": "⚠ üres mappa"
         },
         "schedule_lists": {
             "title": "Csengetési rendek",
@@ -1048,8 +1050,8 @@
                 "szombat",
                 "vasárnap"
             ],
-            "missing": "⚠ {n} hiányzó hangfájl",
-            "missing_hint": "Kattints: megmutatja a listában a hiányzó hangfájlú csengetéseket"
+            "missing": "⚠ {n} nem fog szólni",
+            "missing_hint": "Kattints: megmutatja a listában azokat a csengetéseket, amelyek hiányzó hangfájl vagy üres mappa miatt nem fognak szólni"
         },
         "kind": {
             "label": "Típus",

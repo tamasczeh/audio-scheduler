@@ -607,8 +607,7 @@ async function loadSchedules() {
                     ? escapeHtml(schedule.folder_path ? schedule.folder_path.split('/').pop() + ' (' + (appTranslations.current_schedules.playlist_word || 'Playlist') + ')' : 'Playlist')
                     : escapeHtml(schedule.filename)) + '</span>' +
                 (schedule.label ? `<div class="sched-label">${escapeHtml(schedule.label)}</div>` : '') +
-                (schedule.missing ? `<div class="sched-missing">${escapeHtml((schedule.schedule_type === 'playlist'
-                    ? appTranslations.current_schedules.missing_folder : appTranslations.current_schedules.missing) || 'missing')}</div>` : '');
+                (schedule.missing ? `<div class="sched-missing">${escapeHtml(missingText(schedule))}</div>` : '');
             
             const muteButtonTitle = schedule.is_muted 
                 ? (appTranslations.current_schedules.unmute || 'Unmute')
@@ -1210,7 +1209,7 @@ async function loadPlaylistSchedules() {
             const deleteTitle = appTranslations.current_schedules?.delete || 'Delete';
             
             row.innerHTML = `
-                <td>${escapeHtml(folderName)}${schedule.missing ? `<div class="sched-missing">${escapeHtml(appTranslations.current_schedules?.missing_folder || 'missing')}</div>` : ''}</td>
+                <td>${escapeHtml(folderName)}${schedule.missing ? `<div class="sched-missing">${escapeHtml(missingText(schedule))}</div>` : ''}</td>
                 <td>${schedule.time}</td>
                 <td>${daysText}</td>
                 <td>${configurationText}</td>
@@ -1942,4 +1941,12 @@ function lessonGroups(weekly) {
         }
     });
     return result;
+}
+
+
+// Red note under a schedule whose sound cannot be played
+function missingText(schedule) {
+    const cs = appTranslations.current_schedules || {};
+    if (schedule.schedule_type !== 'playlist') return cs.missing || 'missing sound file';
+    return schedule.empty_folder ? (cs.empty_folder || 'empty folder') : (cs.missing_folder || 'missing folder');
 }

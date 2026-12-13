@@ -1620,6 +1620,10 @@ def get_schedules():
     for schedule in schedules + one_offs:
         d = schedule.to_dict()
         d['missing'] = not schedule_source_exists(schedule)   # shown as a red warning
+        # a playlist folder that exists but has no sound files in it
+        d['empty_folder'] = bool(d['missing'] and schedule.schedule_type == 'playlist'
+                                 and schedule.folder_path
+                                 and APP_ROOT.joinpath(schedule.folder_path).is_dir())
         result.append(d)
     return jsonify(result)
 
