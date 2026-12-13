@@ -1869,3 +1869,23 @@ html { scrollbar-gutter: stable; }
 #editPlaylistRows .edit-dur { margin: 0.5rem 0; }
 .sched-time { white-space: nowrap; }
 .time-note { font-size: 0.75rem; color: #888; white-space: nowrap; }
+
+/* The page is always as wide as the window (max 1200px), on every tab;
+   a table that does not fit scrolls inside its own box. */
+.container { width: 100%; box-sizing: border-box; }
+.schedules-list { overflow-x: auto; }
+.volume-control .volume-slider { width: 110px; }
+.schedules-table th, .schedules-table td { padding: 0.6rem 0.55rem; }
+.schedules-table td.lesson-cell, .schedules-table th.lesson-col { padding-left: 0.4rem; padding-right: 0.2rem; }
+.volume-control .volume-slider { width: 90px; }
+.volume-control { gap: 0.25rem; }
+.volume-control .volume-number { width: 3.4rem; min-width: 0; padding: 0.2rem 0.3rem; }
+.time-note { white-space: normal; max-width: 7.5rem; line-height: 1.2; }
+.volume-control .vol-step { width: 1.7rem; height: 1.7rem; }
+.volume-control .volume-slider { width: 80px; }
+.schedules-table td:last-child { gap: 0.1em; }
+.schedules-table .action-btn { margin-right: 0; padding: 0.3em 0.4em; }
+/* the − / + buttons do the stepping; no tiny spinner arrows in the box */
+.volume-control .volume-number { -moz-appearance: textfield; appearance: textfield; text-align: center; }
+.volume-control .volume-number::-webkit-outer-spin-button,
+.volume-control .volume-number::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
