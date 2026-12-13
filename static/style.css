@@ -1889,3 +1889,7 @@ html { scrollbar-gutter: stable; }
 .volume-control .volume-number { -moz-appearance: textfield; appearance: textfield; text-align: center; }
 .volume-control .volume-number::-webkit-outer-spin-button,
 .volume-control .volume-number::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* the real file input is hidden behind the "Choose file" button; keep it from
+   stretching the page sideways */
+input.visually-hidden { width: 1px !important; height: 1px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; left: 0; top: 0; opacity: 0; }
+.file-pick { position: relative; overflow: hidden; }
