@@ -1913,3 +1913,8 @@ input.visually-hidden { width: 1px !important; height: 1px !important; padding: 
     opacity: 1; visibility: visible;
     transition: opacity 0.12s ease 0.5s, visibility 0s linear 0.5s;
 }
+/* look like the browser's own tooltip */
+[data-tip]::after {
+    background: #f2f2f2; color: #222; border: 1px solid #c8c8c8; border-radius: 4px;
+    font-size: 0.8rem; padding: 0.25rem 0.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+}

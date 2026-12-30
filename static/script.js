@@ -1641,10 +1641,10 @@ async function loadPlaylistSchedules() {
                 any = true;
                 const until = untilText(st.until, t);
                 btn.textContent = `${icon} ${t[name + '_on'] || name}${until ? ' ' + until : ''} ✕`;
-                btn.title = t.off_hint || '';
+                btn.dataset.tip = t.off_hint || '';
             } else {
                 btn.textContent = `${icon} ${t[name] || name}`;
-                btn.title = t[name + '_help'] || '';
+                btn.dataset.tip = t[name + '_help'] || '';
             }
         }
         const bar = document.getElementById('statusBar');
