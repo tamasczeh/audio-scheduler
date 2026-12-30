@@ -1896,28 +1896,16 @@ input.visually-hidden { width: 1px !important; height: 1px !important; padding: 
 .status-bar .play-anyway-btn { font-size: 0.85rem; padding: 0.2rem 0.6rem; margin-left: 0.5rem; }
 .status-bar { column-gap: 0.9rem; }
 
-/* Quick tooltip: [data-tip] shows its text half a second after the mouse
-   rests on it (the browser's own title tooltip waits about twice as long). */
-[data-tip] { position: relative; }
-[data-tip]::after {
-    content: attr(data-tip);
-    position: absolute; top: calc(100% + 6px); right: 0;
-    width: max-content; max-width: 18rem; white-space: normal; text-align: left;
-    padding: 0.35rem 0.6rem; border-radius: 6px;
-    background: #37474f; color: #fff; font-size: 0.82rem; font-weight: 400; line-height: 1.35;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    opacity: 0; visibility: hidden; pointer-events: none; z-index: 1100;
-    transition: opacity 0.12s ease 0s, visibility 0s linear 0.12s;
+/* Quick tooltip (static/tooltip.js), looks like the browser's own */
+.quick-tip {
+    position: fixed; z-index: 3000; max-width: 20rem; width: max-content;
+    padding: 0.25rem 0.5rem; border: 1px solid #c8c8c8; border-radius: 4px;
+    background: #f2f2f2; color: #222; font-size: 0.8rem; line-height: 1.35;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    pointer-events: none; opacity: 0; transition: opacity 0.1s;
 }
-[data-tip]:hover::after, [data-tip]:focus-visible::after {
-    opacity: 1; visibility: visible;
-    transition: opacity 0.12s ease 0.5s, visibility 0s linear 0.5s;
-}
-/* look like the browser's own tooltip */
-[data-tip]::after {
-    background: #f2f2f2; color: #222; border: 1px solid #c8c8c8; border-radius: 4px;
-    font-size: 0.8rem; padding: 0.25rem 0.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.18);
-}
+.quick-tip.show { opacity: 1; }
+
 /* switch window: the confirm button is a calm red, "Mégse" stays green */
 .auth-button.switch-ok { background-color: #c0605a; }
 .auth-button.switch-ok:hover { background-color: #a94f49; }

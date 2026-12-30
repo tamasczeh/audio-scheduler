@@ -210,7 +210,8 @@
             "lesson": "lesson {n}",
             "lesson_col": "Lesson",
             "break_label": "break",
-            "empty_folder": "⚠ empty folder"
+            "empty_folder": "⚠ empty folder",
+            "edit": "Edit"
         },
         "schedule_lists": {
             "title": "Schedule Lists",
@@ -956,7 +957,8 @@
             "lesson": "{n}. óra",
             "lesson_col": "Óra",
             "break_label": "szünet",
-            "empty_folder": "⚠ üres mappa"
+            "empty_folder": "⚠ üres mappa",
+            "edit": "Szerkesztés"
         },
         "schedule_lists": {
             "title": "Csengetési rendek",
