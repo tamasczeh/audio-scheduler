@@ -1895,3 +1895,21 @@ input.visually-hidden { width: 1px !important; height: 1px !important; padding: 
 .file-pick { position: relative; overflow: hidden; }
 .status-bar .play-anyway-btn { font-size: 0.85rem; padding: 0.2rem 0.6rem; margin-left: 0.5rem; }
 .status-bar { column-gap: 0.9rem; }
+
+/* Quick tooltip: [data-tip] shows its text half a second after the mouse
+   rests on it (the browser's own title tooltip waits about twice as long). */
+[data-tip] { position: relative; }
+[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute; top: calc(100% + 6px); right: 0;
+    width: max-content; max-width: 18rem; white-space: normal; text-align: left;
+    padding: 0.35rem 0.6rem; border-radius: 6px;
+    background: #37474f; color: #fff; font-size: 0.82rem; font-weight: 400; line-height: 1.35;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    opacity: 0; visibility: hidden; pointer-events: none; z-index: 1100;
+    transition: opacity 0.12s ease 0s, visibility 0s linear 0.12s;
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after {
+    opacity: 1; visibility: visible;
+    transition: opacity 0.12s ease 0.5s, visibility 0s linear 0.5s;
+}

@@ -56,8 +56,8 @@
         <div class="status-item" id="statusList"></div>
         {% set sw = translations.switches if translations and translations.switches else {} %}
         <div class="status-switches">
-            <button type="button" class="btn sw-btn" data-switch="pause_bells" title="{{ sw.pause_bells_help }}">⏸ {{ sw.pause_bells or 'Pause bells' }}</button>
-            <button type="button" class="btn sw-btn" data-switch="mute_all" title="{{ sw.mute_all_help }}">🔇 {{ sw.mute_all or 'Mute everything' }}</button>
+            <button type="button" class="btn sw-btn" data-switch="pause_bells" data-tip="{{ sw.pause_bells_help }}" aria-label="{{ sw.pause_bells_help }}">⏸ {{ sw.pause_bells or 'Pause bells' }}</button>
+            <button type="button" class="btn sw-btn" data-switch="mute_all" data-tip="{{ sw.mute_all_help }}" aria-label="{{ sw.mute_all_help }}">🔇 {{ sw.mute_all or 'Mute everything' }}</button>
         </div>
     </div>
     <div id="nowPlaying" class="now-playing" hidden></div>
