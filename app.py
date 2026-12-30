@@ -559,7 +559,7 @@ def init_schedules():
         
         # Create default list if none exists
         if not active_list:
-            active_list = ScheduleList(name='Default', is_active=True)
+            active_list = ScheduleList(name=first_list_name(), is_active=True)
             db.session.add(active_list)
             db.session.commit()
         
@@ -729,6 +729,11 @@ def default_lang():
     except Exception:
         pass
     return 'hu'
+
+
+def first_list_name():
+    """Name of the schedule list made on a fresh install."""
+    return 'Normál' if default_lang() == 'hu' else 'Normal'
 
 
 def get_lang():
@@ -1457,7 +1462,7 @@ def schedule_audio():
     
     # Create default list if none exists
     if not active_list:
-        active_list = ScheduleList(name='Default', is_active=True)
+        active_list = ScheduleList(name=first_list_name(), is_active=True)
         db.session.add(active_list)
         db.session.commit()
 
@@ -1557,7 +1562,7 @@ def add_playlist_schedule():
         # Get active schedule list
         active_list = ScheduleList.query.filter_by(is_active=True).first()
         if not active_list:
-            active_list = ScheduleList(name='Default', is_active=True)
+            active_list = ScheduleList(name=first_list_name(), is_active=True)
             db.session.add(active_list)
             db.session.commit()
         
@@ -1608,7 +1613,7 @@ def get_schedules():
     
     if not active_list:
         # Create default list if none exists
-        active_list = ScheduleList(name='Default', is_active=True)
+        active_list = ScheduleList(name=first_list_name(), is_active=True)
         db.session.add(active_list)
         db.session.commit()
     

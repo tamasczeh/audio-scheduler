@@ -28,6 +28,8 @@ import time
 import pygame
 
 BELL_CHANNEL = 0          # reserved mixer channel for bells
+MIXER_RATE = int(os.environ.get('AUDIO_RATE', 48000))      # Hz
+MIXER_BUFFER = int(os.environ.get('AUDIO_BUFFER', 4096))   # samples (~85 ms)
 DUCK_SECONDS = 0.8        # fade music down/up around a bell
 LAST_TRACK_FADE = 5.0     # fade-out at the end of a playlist's last track
 
@@ -60,7 +62,9 @@ class AudioEngine:
             try:
                 if pygame.mixer.get_init():
                     pygame.mixer.quit()
-                pygame.mixer.init()
+                # 48 kHz is what PipeWire uses, so the sound is not converted on the way
+                # out; a bigger buffer keeps it from crackling when the PC is busy
+                pygame.mixer.init(frequency=MIXER_RATE, size=-16, channels=2, buffer=MIXER_BUFFER)
                 pygame.mixer.set_reserved(1)
                 self._bell_channel = pygame.mixer.Channel(BELL_CHANNEL)
                 self.available = True
