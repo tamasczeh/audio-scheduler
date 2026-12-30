@@ -15,7 +15,7 @@ továbbfejlesztése, iskolai használatra. Köszönet az eredeti szerzőnek.
 - Iskolai naptár: tanév, ünnepnapok automatikusan (internet nélkül), szombati munkanapok, más csengetési rend egyes napokra
 - Egyszeri lejátszás egy adott napon (pl. ünnepség)
 - Csengő és zene: a csengő elsőbbséget kap, a zene utána folytatódik
-- Kapcsolók: „Csengők szüneteltetése” és „Minden némítása”, időtartammal
+- Kapcsolók: „Szüneteltetés” és „Némítás”, időtartammal
 - Azonnali lejátszás a hangszórókon (pl. tűzriadó-teszt)
 - Felhasználók két szerepkörrel: Admin és Kezelő (pl. titkárság, portás)
 - Automatikus biztonsági mentések, teljes mentés és visszaállítás gépcseréhez, CSV export/import

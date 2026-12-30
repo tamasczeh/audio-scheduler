@@ -297,8 +297,8 @@
                 "Sunday"
             ],
             "will_not_ring": "will not ring",
-            "today_holiday": "No school today – nothing plays",
-            "today_outside": "Outside the school year – nothing plays",
+            "today_holiday": "Silent – {n}",
+            "today_outside": "Silent – outside the school year",
             "today_workday": "Saturday school day, as {d}",
             "today_other": "by the calendar",
             "today_overridden": "playing anyway today",
@@ -317,7 +317,8 @@
                 "Sunday"
             ],
             "missing": "⚠ {n} will not play",
-            "missing_hint": "Click to show the schedules with a missing sound file in the list"
+            "missing_hint": "Click to show the schedules with a missing sound file in the list",
+            "today_holiday_plain": "no school"
         },
         "kind": {
             "label": "Type",
@@ -1042,8 +1043,8 @@
                 "vasárnap"
             ],
             "will_not_ring": "nem szól",
-            "today_holiday": "Ma szünet – nem szól semmi",
-            "today_outside": "Ma tanéven kívüli nap – nem szól semmi",
+            "today_holiday": "Nem szól – {n}",
+            "today_outside": "Nem szól – tanéven kívül",
             "today_workday": "szombati munkanap, {d} szerint",
             "today_other": "a naptár szerint",
             "today_overridden": "ma mégis szól",
@@ -1062,7 +1063,8 @@
                 "vasárnap"
             ],
             "missing": "⚠ {n} nem fog szólni",
-            "missing_hint": "Kattints: megmutatja a listában azokat a csengetéseket, amelyek hiányzó hangfájl vagy üres mappa miatt nem fognak szólni"
+            "missing_hint": "Kattints: megmutatja a listában azokat a csengetéseket, amelyek hiányzó hangfájl vagy üres mappa miatt nem fognak szólni",
+            "today_holiday_plain": "szünet"
         },
         "kind": {
             "label": "Típus",
@@ -1084,8 +1086,8 @@
             "confirm_stop": "Leállítod a mostani lejátszást?"
         },
         "switches": {
-            "pause_bells": "Csengők szüneteltetése",
-            "mute_all": "Minden némítása",
+            "pause_bells": "Szüneteltetés",
+            "mute_all": "Némítás",
             "pause_bells_on": "Csengők szünetelnek",
             "mute_all_on": "Minden némítva",
             "until": "eddig:",
@@ -1124,7 +1126,7 @@
             "expired": "lejárt",
             "need_date": "Válassz dátumot.",
             "past": "Ez az időpont már elmúlt.",
-            "help": "Az egyszeri lejátszás az aktív csengetési rendtől függetlenül szól (a „Minden némítása” kapcsoló viszont elnémítja)."
+            "help": "Az egyszeri lejátszás az aktív csengetési rendtől függetlenül szól (a „Némítás” kapcsoló viszont elnémítja)."
         },
         "calendar": {
             "title": "Tanévnaptár",
@@ -1397,10 +1399,10 @@
                             ]
                         },
                         {
-                            "q": "Mi a különbség a „Csengők szüneteltetése” és a „Minden némítása” között?",
+                            "q": "Mi a különbség a „Szüneteltetés” és a „Némítás” között?",
                             "a": [
-                                "Csengők szüneteltetése: a csengetések nem szólnak, a zene (például szünetben) igen. Hasznos például ballagáskor vagy vizsga alatt.",
-                                "Minden némítása: semmi nem szól, se csengő, se zene.",
+                                "Szüneteltetés: a csengetések nem szólnak, a zene (például szünetben) igen. Hasznos például ballagáskor vagy vizsga alatt.",
+                                "Némítás: semmi nem szól, se csengő, se zene.",
                                 "Mindkettőnél megadhatod, meddig tartson; utána magától kikapcsol. Amíg be van kapcsolva, a sáv lila. A kapcsoló a csengőgépen van, ezért mindenkinél ugyanaz látszik, aki a programot nézi."
                             ]
                         },
@@ -1427,7 +1429,7 @@
                             "q": "Mit jelent a „Típus”: Csengő vagy Zene?",
                             "a": [
                                 "A típus a fontosságot jelenti. A csengő mindig elsőbbséget kap: ha közben zene szól, a zene elhallgat, és a csengő után folytatódik.",
-                                "A „Csengők szüneteltetése” kapcsoló csak a Csengő típusúakat állítja meg, a Zenét nem."
+                                "A „Szüneteltetés” kapcsoló csak a Csengő típusúakat állítja meg, a Zenét nem."
                             ]
                         },
                         {
@@ -1479,7 +1481,7 @@
                         {
                             "q": "Muszáj használni a naptárat?",
                             "a": [
-                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív csengetési rend szerint szól, szünetekben is (ilyenkor a „Csengők szüneteltetése” kapcsolóval vagy egy üres csengetési rend bekapcsolásával lehet csendet tartani)."
+                                "Nem. Amíg nincs tanév megadva, a naptár ki van kapcsolva: a csengő minden héten az aktív csengetési rend szerint szól, szünetekben is (ilyenkor a „Szüneteltetés” kapcsolóval vagy egy üres csengetési rend bekapcsolásával lehet csendet tartani)."
                             ]
                         },
                         {
@@ -1580,7 +1582,7 @@
                                 "• Magyar felület (alapból magyarul nyílik), csak a magyar és az angol nyelv maradt.",
                                 "• Megbízható hang: a hangkimenet hibája után magától helyreáll; felső sáv a hang állapotával, a következő csengetéssel és a „Most szól” vezérléssel.",
                                 "• Csengő és zene típus: a csengő elsőbbséget kap, a zene utána folytatódik.",
-                                "• Két kapcsoló („Csengők szüneteltetése”, „Minden némítása”) időtartammal; azonnali lejátszás a hangszórókon.",
+                                "• Két kapcsoló („Szüneteltetés”, „Némítás”) időtartammal; azonnali lejátszás a hangszórókon.",
                                 "• Egyszeri, adott napra szóló csengetések.",
                                 "• Iskolai naptár: tanév, automatikus ünnepnapok, szombati munkanapok, más csengetési rend egyes napokra, „Ma mégis szóljon”.",
                                 "• Csengetési rend készítő az órák és szünetek alapján.",

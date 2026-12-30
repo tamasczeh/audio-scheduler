@@ -1893,3 +1893,5 @@ html { scrollbar-gutter: stable; }
    stretching the page sideways */
 input.visually-hidden { width: 1px !important; height: 1px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; left: 0; top: 0; opacity: 0; }
 .file-pick { position: relative; overflow: hidden; }
+.status-bar .play-anyway-btn { font-size: 0.85rem; padding: 0.2rem 0.6rem; margin-left: 0.5rem; }
+.status-bar { column-gap: 0.9rem; }

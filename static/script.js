@@ -1366,7 +1366,7 @@ async function loadPlaylistSchedules() {
         };
         const listText = data.active_list ? (s.active_list || '') + ' ' + data.active_list : '';
         let silentText = '';
-        if (today.silent && today.reason === 'holiday') silentText = (s.today_holiday || 'No school today') + (today.note ? ` (${today.note})` : '');
+        if (today.silent && today.reason === 'holiday') silentText = (s.today_holiday || 'Silent – {n}').replace('{n}', today.note || s.today_holiday_plain || 'no school');
         else if (today.silent && today.reason === 'outside_year') silentText = s.today_outside || 'Outside the school year';
         if (silentText) {
             add('span', 'today-silent', silentText);
