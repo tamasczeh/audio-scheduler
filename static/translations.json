@@ -761,7 +761,7 @@
             "error": {
                 "title": "Bejelentkezés sikertelen",
                 "message": "Érvénytelen felhasználónév vagy jelszó",
-                "server_error": "Hiba történt. Kérjük, próbálja újra",
+                "server_error": "Hiba történt. Próbáld újra.",
                 "ok": "OK"
             },
             "username_ph": "Felhasználónév",
@@ -786,7 +786,7 @@
             "password_mismatch": "Az új jelszavak nem egyeznek",
             "update_success": "Beállítások sikeresen frissítve",
             "update_error": "Nem sikerült frissíteni a beállításokat",
-            "server_error": "Hiba történt. Kérjük, próbálja újra",
+            "server_error": "Hiba történt. Próbáld újra.",
             "export": {
                 "title": "Ütemezések exportálása",
                 "description": "Az aktív csengetési rend letöltése CSV-fájlként (Excelben megnyitható).",
@@ -800,7 +800,7 @@
                 "choose_file": "CSV fájl kiválasztása",
                 "button": "Ütemezések importálása CSV-ből",
                 "warning": "Figyelem: az aktív csengetési rend jelenlegi heti csengetései törlődnek (előtte automatikus biztonsági mentés készül).",
-                "select_file_error": "Először válasszon ki egy CSV fájlt",
+                "select_file_error": "Először válassz ki egy CSV fájlt.",
                 "importing": "Importálás...",
                 "exporting": "Exportálás...",
                 "result": "{n} ütemezés beolvasva.",
@@ -908,7 +908,7 @@
             "folder": "Lejátszási lista mappa",
             "select_folder": "Válassz lejátszási mappát",
             "duration": "Időtartam (perc)",
-            "duration_help": "Hagyja üresen a korlátlan időtartamhoz",
+            "duration_help": "Üresen hagyva nincs időkorlát.",
             "track_interval": "Számok közötti időköz (másodperc)",
             "max_tracks": "Maximális számok",
             "max_tracks_help": "Üresen hagyva nincs korlát.",
@@ -983,9 +983,9 @@
         "modals": {
             "delete": {
                 "title": "Törlés megerősítése",
-                "message": "Biztosan törölni szeretné ezt az ütemezést?",
+                "message": "Biztosan törlöd ezt az ütemezést?",
                 "confirm": "Törlés",
-                "cancel": "Mégsem"
+                "cancel": "Mégse"
             },
             "info": {
                 "title": "Információ",
