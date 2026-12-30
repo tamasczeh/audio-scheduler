@@ -1619,6 +1619,8 @@ async function loadPlaylistSchedules() {
         pendingSwitch = name;
         document.getElementById('switchModalTitle').textContent = t[name] || name;
         document.getElementById('switchModalHelp').textContent = t[name + '_help'] || '';
+        // the confirm button says what it does: "Szüneteltetés" / "Némítás"
+        document.getElementById('switchOk').textContent = t[name] || t.ok || 'OK';
         document.querySelector('input[name="switchMode"][value="forever"]').checked = true;
         document.getElementById('switchModal').style.display = 'flex';
     }

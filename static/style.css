@@ -1918,3 +1918,8 @@ input.visually-hidden { width: 1px !important; height: 1px !important; padding: 
     background: #f2f2f2; color: #222; border: 1px solid #c8c8c8; border-radius: 4px;
     font-size: 0.8rem; padding: 0.25rem 0.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.18);
 }
+/* switch window: the confirm button is a calm red, "Mégse" stays green */
+.auth-button.switch-ok { background-color: #c0605a; }
+.auth-button.switch-ok:hover { background-color: #a94f49; }
+#switchModal #switchOk { background-color: #c0605a; }
+#switchModal #switchOk:hover { background-color: #a94f49; }
