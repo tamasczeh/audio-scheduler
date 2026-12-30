@@ -95,7 +95,7 @@
         <div class="footer-content">
             <div class="footer-info">
                 {% set footer_t = translations.footer if translations and translations.footer else {} %}
-                <p>{{ footer_t.edition or 'Audio Scheduler – enhanced edition' }} · {{ footer_t.original_by or 'Original program by István Szalontai' }}</p>
+                <p>{{ footer_t.edition or 'Audio Scheduler – enhanced edition' }} · {{ (footer_t.original_by or 'Original program by István Szalontai')|e|replace('István Szalontai', '<a href="https://github.com/pisti72/audio-scheduler" target="_blank" rel="noopener" title="pisti72/audio-scheduler">István Szalontai</a>'|safe) }}</p>
             </div>
             <div class="footer-links">
                 <a href="{{ url_for('manual') }}" title="{{ footer_t.help_title or 'Help' }}"><i class="fas fa-question-circle"></i></a>
