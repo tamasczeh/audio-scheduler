@@ -1913,3 +1913,5 @@ input.visually-hidden { width: 1px !important; height: 1px !important; padding: 
 #switchModal #switchOk:hover { background-color: #a94f49; }
 .footer-info a { color: inherit; text-decoration: underline; text-decoration-color: #b0bec5; }
 .footer-info a:hover { color: var(--primary-color); }
+#deleteModal #confirmDeleteBtn { background-color: #c0605a; }
+#deleteModal #confirmDeleteBtn:hover { background-color: #a94f49; }
