@@ -98,8 +98,8 @@
                 <p>{{ footer_t.edition or 'Audio Scheduler – enhanced edition' }} · {{ footer_t.original_by or 'Original program by István Szalontai' }}</p>
             </div>
             <div class="footer-links">
-                <a href="{{ url_for('manual') }}" title="Help"><i class="fas fa-question-circle"></i></a>
-                <a href="https://github.com/tamasczeh/audio-scheduler" target="_blank" title="Source Code"><i class="fab fa-github"></i></a>
+                <a href="{{ url_for('manual') }}" title="{{ footer_t.help_title or 'Help' }}"><i class="fas fa-question-circle"></i></a>
+                <a href="https://github.com/tamasczeh/audio-scheduler" target="_blank" title="{{ footer_t.source_title or 'Source code' }}"><i class="fab fa-github"></i></a>
             </div>
         </div>
     </footer>

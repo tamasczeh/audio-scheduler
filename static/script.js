@@ -310,20 +310,20 @@ function playSelectedFile() {
         audioPlayer.pause();
         audioPlayer.currentTime = 0;
         playButton.innerHTML = '<i class="fas fa-play"></i>';
-        playButton.title = 'Play';
+        playButton.dataset.tip = appTranslations.play_now?.preview || 'Play';
     } else {
         // If no audio is playing, start playing
         if (!audioPlayer) {
             audioPlayer = new Audio();
             audioPlayer.onended = () => {
                 playButton.innerHTML = '<i class="fas fa-play"></i>';
-                playButton.title = 'Play';
+                playButton.dataset.tip = appTranslations.play_now?.preview || 'Play';
             };
             audioPlayer.onerror = (error) => {
                 console.error('Audio error:', error);
                 showMessageModal('Error', 'Failed to load audio file');
                 playButton.innerHTML = '<i class="fas fa-play"></i>';
-                playButton.title = 'Play';
+                playButton.dataset.tip = appTranslations.play_now?.preview || 'Play';
             };
         }
         
@@ -334,13 +334,13 @@ function playSelectedFile() {
             .then(() => {
                 console.log('Audio playback started successfully');
                 playButton.innerHTML = '<i class="fas fa-stop"></i>';
-                playButton.title = 'Stop';
+                playButton.dataset.tip = appTranslations.schedule?.preview_stop || 'Stop';
             })
             .catch((error) => {
                 console.error('Error playing audio:', error);
                 showMessageModal('Error', `Failed to play audio file: ${error.message}`);
                 playButton.innerHTML = '<i class="fas fa-play"></i>';
-                playButton.title = 'Play';
+                playButton.dataset.tip = appTranslations.play_now?.preview || 'Play';
             });
     }
 }

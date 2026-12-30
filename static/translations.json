@@ -145,7 +145,8 @@
                 "saturday": "Saturday",
                 "sunday": "Sunday"
             },
-            "add_button": "Add Schedule"
+            "add_button": "Add Schedule",
+            "preview_stop": "Stop"
         },
         "playlist": {
             "title": "Create Playlist Schedule",
@@ -190,7 +191,10 @@
             "max_b": "tracks (empty: no limit)",
             "gap_a": "gap between tracks:",
             "gap_b": "seconds",
-            "shuffle_short": "random order"
+            "shuffle_short": "random order",
+            "add_success": "Playlist schedule added.",
+            "select_days_error": "Please select at least one day.",
+            "select_folder_time_error": "Please select a folder and time."
         },
         "current_schedules": {
             "title": "Current Schedules",
@@ -243,7 +247,9 @@
             "made_with": "Made with",
             "by": "by",
             "edition": "Audio Scheduler – enhanced edition",
-            "original_by": "Original program by István Szalontai"
+            "original_by": "Original program by István Szalontai",
+            "help_title": "Help",
+            "source_title": "Source code on GitHub"
         },
         "manual": {
             "title": "User Manual",
@@ -892,7 +898,8 @@
                 "saturday": "Szombat",
                 "sunday": "Vasárnap"
             },
-            "add_button": "Ütemezés hozzáadása"
+            "add_button": "Ütemezés hozzáadása",
+            "preview_stop": "Leállítás"
         },
         "playlist": {
             "title": "Lejátszási lista ütemezése",
@@ -937,7 +944,10 @@
             "max_b": "szám (üresen hagyva nincs korlát)",
             "gap_a": "szünet a számok között:",
             "gap_b": "másodperc",
-            "shuffle_short": "véletlen sorrendben"
+            "shuffle_short": "véletlen sorrendben",
+            "add_success": "A lejátszási lista ütemezése elmentve.",
+            "select_days_error": "Jelölj ki legalább egy napot.",
+            "select_folder_time_error": "Válassz mappát és időpontot."
         },
         "current_schedules": {
             "title": "Jelenlegi ütemezések",
@@ -990,7 +1000,9 @@
             "made_with": "Készítette",
             "by": "által",
             "edition": "Audio Scheduler – továbbfejlesztett változat",
-            "original_by": "Az eredeti program szerzője: István Szalontai"
+            "original_by": "Az eredeti program szerzője: István Szalontai",
+            "help_title": "Súgó",
+            "source_title": "Forráskód a GitHubon"
         },
         "manual": {
             "title": "Felhasználói kézikönyv",
